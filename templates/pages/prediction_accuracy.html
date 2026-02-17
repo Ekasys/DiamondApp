@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+{% set active_page = "analytics" %}
+
+{% block title %}Prediction Accuracy Tracker{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb mb-6">
+    <a href="/">Home</a>
+    <span class="sep">/</span>
+    <a href="/analytics">Analytics</a>
+    <span class="sep">/</span>
+    <span class="current">Model Accuracy</span>
+</nav>
+
+<div class="mb-8">
+    <h1 class="text-3xl font-bold text-white mb-2">Prediction Accuracy Tracker</h1>
+    <p class="text-gray-400">How well does the model predict game outcomes? Season: {{ season_year }}</p>
+</div>
+
+<!-- Season selector -->
+<div class="mb-8">
+    <form method="get" action="/analytics/accuracy" class="flex items-center gap-3">
+        <label for="season_year" class="text-sm text-gray-400">Season:</label>
+        <select name="season_year" id="season_year"
+                onchange="this.form.submit()"
+                class="bg-gray-700 text-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 border border-gray-600">
+            {% for y in range(current_year, 2014, -1) %}
+            <option value="{{ y }}" {% if y == season_year %}selected{% endif %}>{{ y }}</option>
+            {% endfor %}
+        </select>
+    </form>
+</div>
+
+<!-- Top Stats Cards -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+    <!-- Total Predictions -->
+    <div class="bg-gray-800 rounded-lg border border-gray-700 p-5">
+        <p class="text-xs text-gray-500 uppercase tracking-wider mb-1">Total Predictions</p>
+        <p class="text-3xl font-bold text-white">{{ accuracy.total | default(0) }}</p>
+        <p class="text-xs text-gray-500 mt-1">Resolved games</p>
+    </div>
+
+    <!-- Accuracy -->
+    <div class="bg-gray-800 rounded-lg border border-gray-700 p-5">
+        <p class="text-xs text-gray-500 uppercase tracking-wider mb-1">Accuracy</p>
+        <p class="text-3xl font-bold {% if accuracy.accuracy >= 60 %}text-green-400{% elif accuracy.accuracy >= 50 %}text-amber-400{% else %}text-red-400{% endif %}">
+            {{ accuracy.accuracy | default(0) }}%
+        </p>
+        <p class="text-xs text-gray-500 mt-1">{{ accuracy.correct | default(0) }} / {{ accuracy.total | default(0) }} correct</p>
+    </div>
+
+    <!-- Brier Score -->
+    <div class="bg-gray-800 rounded-lg border border-gray-700 p-5">
+        <p class="text-xs text-gray-500 uppercase tracking-wider mb-1">Brier Score</p>
+        <p class="text-3xl font-bold {% if accuracy.brier_score <= 0.2 %}text-green-400{% elif accuracy.brier_score <= 0.25 %}text-amber-400{% else %}text-red-400{% endif %}">
+            {{ accuracy.brier_score | default(0) }}
+        </p>
+        <p class="text-xs text-gray-500 mt-1">Lower is better (0 = perfect)</p>
+    </div>
+
+    <!-- Calibration Quality -->
+    <div class="bg-gray-800 rounded-lg border border-gray-700 p-5">
+        <p class="text-xs text-gray-500 uppercase tracking-wider mb-1">Calibration Bins</p>
+        <p class="text-3xl font-bold text-blue-400">{{ accuracy.calibration | length }}</p>
+        <p class="text-xs text-gray-500 mt-1">Active probability bins</p>
+    </div>
+</div>
+
+{% if accuracy.total > 0 %}
+<!-- Calibration Chart -->
+<div class="bg-gray-800 rounded-lg border border-gray-700 p-6 mb-8">
+    <h2 class="text-xl font-semibold text-white mb-2">Calibration Curve</h2>
+    <p class="text-gray-500 text-xs mb-4">When the model says 70%, does the home team actually win 70% of the time? Points near the diagonal line indicate good calibration.</p>
+    <div id="calibration-chart" style="width:100%; height:420px;"></div>
+</div>
+
+<!-- Recent Predictions Table -->
+<div class="bg-gray-800 rounded-lg border border-gray-700 p-6">
+    <h2 class="text-xl font-semibold text-white mb-4">Recent Predictions</h2>
+    {% if accuracy.recent %}
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+            <thead class="text-xs text-gray-400 uppercase border-b border-gray-700">
+                <tr>
+                    <th class="px-4 py-3">Date</th>
+                    <th class="px-4 py-3">Game</th>
+                    <th class="px-4 py-3">Home Win Prob</th>
+                    <th class="px-4 py-3">Outcome</th>
+                    <th class="px-4 py-3">Result</th>
+                    <th class="px-4 py-3">Confidence</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for pred in accuracy.recent %}
+                <tr class="border-b border-gray-700 hover:bg-gray-750">
+                    <td class="px-4 py-3 text-gray-400">{{ pred.predicted_at }}</td>
+                    <td class="px-4 py-3">
+                        <a href="/games/{{ pred.game_id }}" class="text-blue-400 hover:text-blue-300">#{{ pred.game_id }}</a>
+                    </td>
+                    <td class="px-4 py-3">
+                        <div class="flex items-center gap-2">
+                            <div class="w-16 bg-gray-700 rounded-full h-2">
+                                <div class="h-2 rounded-full {% if pred.home_prob >= 60 %}bg-green-500{% elif pred.home_prob >= 40 %}bg-amber-500{% else %}bg-red-500{% endif %}"
+                                     style="width: {{ pred.home_prob }}%"></div>
+                            </div>
+                            <span class="text-white font-medium">{{ pred.home_prob }}%</span>
+                        </div>
+                    </td>
+                    <td class="px-4 py-3">
+                        {% if pred.outcome == "home_win" %}
+                            <span class="text-green-400">Home Win</span>
+                        {% elif pred.outcome == "away_win" %}
+                            <span class="text-red-400">Away Win</span>
+                        {% else %}
+                            <span class="text-gray-500">-</span>
+                        {% endif %}
+                    </td>
+                    <td class="px-4 py-3 text-lg">
+                        {% if pred.correct %}
+                            <span class="text-green-400 font-bold" title="Correct">&#10003;</span>
+                        {% else %}
+                            <span class="text-red-400 font-bold" title="Incorrect">&#10007;</span>
+                        {% endif %}
+                    </td>
+                    <td class="px-4 py-3">
+                        {% if pred.confidence is not none %}
+                            <span class="{% if pred.confidence >= 70 %}text-green-400{% elif pred.confidence >= 50 %}text-amber-400{% else %}text-gray-400{% endif %}">
+                                {{ pred.confidence }}%
+                            </span>
+                        {% else %}
+                            <span class="text-gray-600">-</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="text-gray-500 text-center py-4">No recent predictions to display.</p>
+    {% endif %}
+</div>
+{% else %}
+<div class="text-center py-16">
+    <svg class="mx-auto h-16 w-16 text-gray-600 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+    </svg>
+    <p class="text-gray-500 text-lg">No resolved predictions found for {{ season_year }}.</p>
+    <p class="text-gray-600 text-sm mt-2">Predictions are resolved once game outcomes are backfilled.</p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const calibrationData = {{ accuracy.calibration | tojson }};
+
+    if (calibrationData.length === 0) return;
+
+    // Extract data for the chart
+    const binCenters = calibrationData.map(d => d.bin_center);
+    const predictedAvgs = calibrationData.map(d => d.predicted_avg);
+    const actualAvgs = calibrationData.map(d => d.actual_avg);
+    const counts = calibrationData.map(d => d.count);
+    const binLabels = calibrationData.map(d => d.bin_label);
+
+    // Perfect calibration line (diagonal)
+    const perfectLine = {
+        x: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100],
+        y: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100],
+        mode: 'lines',
+        name: 'Perfect Calibration',
+        line: { color: 'rgba(107, 114, 128, 0.5)', dash: 'dash', width: 2 },
+        hoverinfo: 'skip',
+    };
+
+    // Predicted avg (bar)
+    const predictedTrace = {
+        x: binCenters,
+        y: predictedAvgs,
+        type: 'bar',
+        name: 'Avg Predicted Prob',
+        marker: { color: 'rgba(251, 191, 36, 0.6)', line: { color: 'rgba(251, 191, 36, 1)', width: 1 } },
+        text: counts.map(c => `n=${c}`),
+        textposition: 'outside',
+        textfont: { color: '#9ca3af', size: 10 },
+        width: 6,
+        hovertemplate: '%{x}% bin<br>Predicted: %{y:.1f}%<extra></extra>',
+    };
+
+    // Actual avg (bar)
+    const actualTrace = {
+        x: binCenters,
+        y: actualAvgs,
+        type: 'bar',
+        name: 'Actual Win Rate',
+        marker: { color: 'rgba(59, 130, 246, 0.7)', line: { color: 'rgba(59, 130, 246, 1)', width: 1 } },
+        width: 6,
+        hovertemplate: '%{x}% bin<br>Actual: %{y:.1f}%<extra></extra>',
+    };
+
+    const layout = {
+        paper_bgcolor: 'rgba(0,0,0,0)',
+        plot_bgcolor: 'rgba(0,0,0,0)',
+        font: { color: '#d1d5db' },
+        barmode: 'group',
+        xaxis: {
+            title: { text: 'Predicted Probability Bin', font: { size: 12, color: '#9ca3af' } },
+            range: [0, 100],
+            dtick: 10,
+            gridcolor: 'rgba(75, 85, 99, 0.3)',
+            zerolinecolor: 'rgba(75, 85, 99, 0.3)',
+        },
+        yaxis: {
+            title: { text: 'Win Rate (%)', font: { size: 12, color: '#9ca3af' } },
+            range: [0, 105],
+            dtick: 10,
+            gridcolor: 'rgba(75, 85, 99, 0.3)',
+            zerolinecolor: 'rgba(75, 85, 99, 0.3)',
+        },
+        legend: {
+            x: 0.02, y: 0.98,
+            bgcolor: 'rgba(31, 41, 55, 0.8)',
+            bordercolor: 'rgba(75, 85, 99, 0.5)',
+            borderwidth: 1,
+            font: { size: 11 },
+        },
+        margin: { t: 20, b: 60, l: 60, r: 20 },
+        shapes: [],
+    };
+
+    const config = { responsive: true, displayModeBar: false };
+
+    Plotly.newPlot('calibration-chart', [perfectLine, predictedTrace, actualTrace], layout, config);
+});
+</script>
+{% endblock %}

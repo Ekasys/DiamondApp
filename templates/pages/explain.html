@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block title %}Prediction Explained{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+    {% if game %}
+    <a href="/games/{{ game.id }}" class="text-blue-400 hover:text-blue-300 text-sm">&larr; Back to Game</a>
+    {% endif %}
+</div>
+
+<div class="mb-8">
+    <h1 class="text-2xl sm:text-3xl font-bold text-white mb-2">Prediction Breakdown</h1>
+    {% if game %}
+    <p class="text-gray-400 text-sm sm:text-base">
+        {{ game.away_team_name }} @ {{ game.home_team_name }} &mdash; {{ game.game_date }}
+    </p>
+    {% endif %}
+</div>
+
+{% if explanation %}
+<!-- Win Probability Bar -->
+<div class="bg-gray-800 rounded-lg border border-gray-700 p-4 sm:p-6 mb-6 sm:mb-8">
+    <div class="flex items-center justify-between mb-3">
+        <span class="text-xs sm:text-sm font-medium text-gray-400">Away</span>
+        <span class="text-base sm:text-lg font-bold text-white">
+            {{ (explanation.home_win_prob * 100)|round(1) }}% Home Win
+        </span>
+        <span class="text-xs sm:text-sm font-medium text-gray-400">Home</span>
+    </div>
+    <div class="w-full bg-gray-700 rounded-full h-3 sm:h-4 overflow-hidden">
+        <div class="h-full rounded-full transition-all wp-bar"
+             style="width: {{ (explanation.home_win_prob * 100)|round(1) }}%;
+                    background: linear-gradient(90deg, #ef4444, #3b82f6);">
+        </div>
+    </div>
+</div>
+
+<!-- Narrative -->
+<div class="bg-gray-800 rounded-lg border border-gray-700 p-4 sm:p-6 mb-6 sm:mb-8">
+    <h2 class="text-lg font-semibold text-white mb-3">Model Analysis</h2>
+    <p class="text-gray-300 leading-relaxed text-sm sm:text-base">{{ explanation.narrative }}</p>
+</div>
+
+<!-- Two Column: Home vs Away Factors -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 mb-6 sm:mb-8">
+    <!-- Home Factors -->
+    <div class="bg-gray-800 rounded-lg border border-blue-800/50 p-4 sm:p-6">
+        <h2 class="text-lg font-semibold text-blue-400 mb-4">Favoring Home Team</h2>
+        <div class="space-y-3">
+            {% for f in explanation.top_home_factors %}
+            <div class="flex items-center justify-between gap-2">
+                <div class="min-w-0 flex-1">
+                    <div class="text-sm font-medium text-gray-200 truncate">{{ f.display_name }}</div>
+                    <div class="text-xs text-gray-500">Value: {{ f.feature_value }}</div>
+                </div>
+                <div class="flex items-center gap-2 flex-shrink-0">
+                    <div class="w-14 sm:w-20 bg-gray-700 rounded-full h-2">
+                        <div class="bg-blue-500 h-2 rounded-full" style="width: {{ (f.shap_value / 0.1 * 100)|min(100) }}%;"></div>
+                    </div>
+                    <span class="text-xs font-mono text-blue-400 w-12 text-right">+{{ f.shap_value }}</span>
+                </div>
+            </div>
+            {% else %}
+            <div class="text-gray-500 text-sm">No significant factors</div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Away Factors -->
+    <div class="bg-gray-800 rounded-lg border border-red-800/50 p-4 sm:p-6">
+        <h2 class="text-lg font-semibold text-red-400 mb-4">Favoring Away Team</h2>
+        <div class="space-y-3">
+            {% for f in explanation.top_away_factors %}
+            <div class="flex items-center justify-between gap-2">
+                <div class="min-w-0 flex-1">
+                    <div class="text-sm font-medium text-gray-200 truncate">{{ f.display_name }}</div>
+                    <div class="text-xs text-gray-500">Value: {{ f.feature_value }}</div>
+                </div>
+                <div class="flex items-center gap-2 flex-shrink-0">
+                    <div class="w-14 sm:w-20 bg-gray-700 rounded-full h-2">
+                        <div class="bg-red-500 h-2 rounded-full" style="width: {{ (f.shap_value|abs / 0.1 * 100)|min(100) }}%;"></div>
+                    </div>
+                    <span class="text-xs font-mono text-red-400 w-12 text-right">{{ f.shap_value }}</span>
+                </div>
+            </div>
+            {% else %}
+            <div class="text-gray-500 text-sm">No significant factors</div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- All Factors Waterfall -->
+<div class="bg-gray-800 rounded-lg border border-gray-700 p-4 sm:p-6">
+    <h2 class="text-lg font-semibold text-white mb-4">All Feature Contributions</h2>
+    <div id="waterfall-chart" class="w-full" style="height: 350px; min-height: 300px;"></div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const factors = {{ explanation.all_factors | tojson }};
+    const names = factors.map(f => f.display_name);
+    const values = factors.map(f => f.shap_value);
+    const colors = values.map(v => v > 0 ? '#3b82f6' : '#ef4444');
+
+    // Responsive left margin based on screen width
+    const leftMargin = window.innerWidth < 640 ? 120 : 200;
+
+    Plotly.newPlot('waterfall-chart', [{
+        type: 'bar',
+        x: values,
+        y: names,
+        orientation: 'h',
+        marker: { color: colors, opacity: 0.85 },
+        hovertemplate: '%{y}: %{x:.4f}<extra></extra>',
+    }], {
+        paper_bgcolor: 'rgba(0,0,0,0)',
+        plot_bgcolor: 'rgba(0,0,0,0)',
+        font: { color: '#9ca3af', size: window.innerWidth < 640 ? 10 : 12 },
+        margin: { l: leftMargin, r: 20, t: 20, b: 50 },
+        xaxis: {
+            title: window.innerWidth < 640 ? 'SHAP Value' : 'SHAP Value (impact on home win probability)',
+            gridcolor: '#374151',
+            zerolinecolor: '#4b5563',
+        },
+        yaxis: { autorange: 'reversed', gridcolor: '#374151' },
+    }, { responsive: true, displayModeBar: false });
+});
+</script>
+
+{% else %}
+<div class="bg-gray-800 rounded-lg border border-gray-700 p-8 sm:p-12 text-center">
+    <div class="text-gray-500 text-lg mb-2">No explanation available</div>
+    <p class="text-gray-600 text-sm">This game may not have a prediction yet, or the ML model hasn't been trained.</p>
+</div>
+{% endif %}
+{% endblock %}

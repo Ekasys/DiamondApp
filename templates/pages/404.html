@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}Not Found{% endblock %}
+
+{% block content %}
+<div class="text-center py-16">
+    <svg class="mx-auto h-20 w-20 text-gray-700 mb-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+    </svg>
+    <h1 class="text-6xl font-bold text-gray-600 mb-4">404</h1>
+    <p class="text-gray-400 text-lg mb-2">Page not found</p>
+    <p class="text-gray-500 text-sm mb-8">The page you're looking for doesn't exist or may have been moved.</p>
+
+    <!-- Search -->
+    <div class="max-w-md mx-auto mb-8">
+        <form action="/players/search" method="get" class="flex gap-2">
+            <input type="text" name="q" placeholder="Search for a player..."
+                   class="flex-1 bg-gray-800 text-gray-200 border border-gray-700 rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <button type="submit" class="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">
+                Search
+            </button>
+        </form>
+    </div>
+
+    <!-- Quick Links -->
+    <div class="flex flex-wrap justify-center gap-4">
+        <a href="/" class="inline-flex items-center text-blue-400 hover:text-blue-300 text-sm bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 hover:border-gray-600 transition-colors">
+            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-4 0h4"/>
+            </svg>
+            Today's Games
+        </a>
+        <a href="/teams" class="inline-flex items-center text-blue-400 hover:text-blue-300 text-sm bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 hover:border-gray-600 transition-colors">
+            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+            </svg>
+            Teams
+        </a>
+        <a href="/players/leaders" class="inline-flex items-center text-blue-400 hover:text-blue-300 text-sm bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 hover:border-gray-600 transition-colors">
+            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+            </svg>
+            Leaderboards
+        </a>
+        <a href="/analytics" class="inline-flex items-center text-blue-400 hover:text-blue-300 text-sm bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 hover:border-gray-600 transition-colors">
+            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+            </svg>
+            Analytics
+        </a>
+    </div>
+</div>
+{% endblock %}

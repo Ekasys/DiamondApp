@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+{% set active_page = "standings" %}
+
+{% block title %}MLB Standings{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb mb-6">
+    <a href="/">Home</a>
+    <span class="sep">/</span>
+    <span class="current">Standings</span>
+</nav>
+
+<div class="mb-8">
+    <h1 class="text-3xl font-extrabold tracking-tight text-white mb-2">MLB Standings</h1>
+    <p class="text-gray-400">Current division standings computed from team records.</p>
+</div>
+
+{% if standings %}
+<!-- League tabs -->
+<div class="flex space-x-1 mb-6 bg-gray-800 rounded-lg p-1 w-fit border border-gray-700">
+    <button id="tab-al" onclick="switchLeague('AL')"
+            class="px-6 py-2 rounded-md text-sm font-medium transition-colors focus:outline-none
+                   tab-active">
+        American League
+    </button>
+    <button id="tab-nl" onclick="switchLeague('NL')"
+            class="px-6 py-2 rounded-md text-sm font-medium transition-colors focus:outline-none
+                   tab-inactive">
+        National League
+    </button>
+</div>
+
+<!-- AL Divisions -->
+<div id="league-al" class="space-y-8">
+    {% for div_key, div_data in standings.items() %}
+    {% if div_data.league == "AL" %}
+    <div class="bg-gray-800/60 rounded-xl border border-gray-700/40 overflow-hidden">
+        <div class="px-4 py-3 bg-gray-750 division-header-al border-b border-gray-700">
+            <h2 class="text-lg font-semibold text-blue-400">{{ div_key }}</h2>
+        </div>
+        <div class="table-responsive">
+            <table class="w-full text-sm text-left table-striped">
+                <thead class="text-xs text-gray-400 uppercase">
+                    <tr>
+                        <th class="px-3 py-3 w-8">#</th>
+                        <th class="px-3 py-3">Team</th>
+                        <th class="px-3 py-3 text-center"><span class="stat-tip" data-tip="Wins">W</span></th>
+                        <th class="px-3 py-3 text-center"><span class="stat-tip" data-tip="Losses">L</span></th>
+                        <th class="px-3 py-3 text-center"><span class="stat-tip" data-tip="Winning Percentage">PCT</span></th>
+                        <th class="px-3 py-3 text-center"><span class="stat-tip" data-tip="Games Behind division leader">GB</span></th>
+                        <th class="px-3 py-3 text-center"><span class="stat-tip" data-tip="Home Record">Home</span></th>
+                        <th class="px-3 py-3 text-center"><span class="stat-tip" data-tip="Away Record">Away</span></th>
+                        <th class="px-3 py-3 text-center"><span class="stat-tip" data-tip="Division Record">Div</span></th>
+                        <th class="px-3 py-3 text-center"><span class="stat-tip" data-tip="Record in last 10 games">L10</span></th>
+                        <th class="px-3 py-3 text-center"><span class="stat-tip" data-tip="Current win/loss streak">Streak</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for team in div_data.teams %}
+                    <tr class="border-b border-gray-700 hover:bg-gray-750{% if loop.index == 1 %} leader-row{% endif %}">
+                        <td class="px-3 py-3 text-gray-500">{{ loop.index }}</td>
+                        <td class="px-3 py-3">
+                            <div class="flex items-center space-x-2">
+                                <img src="https://www.mlbstatic.com/team-logos/team-cap-on-light/{{ team.mlb_id }}.svg"
+                                     alt="{{ team.abbreviation }}"
+                                     class="w-6 h-6 rounded-full bg-gray-700 flex-shrink-0"
+                                     onerror="this.style.display='none'">
+                                <a href="/teams/{{ team.team_id }}"
+                                   class="text-blue-400 hover:text-blue-300 {% if loop.index == 1 %}font-bold{% else %}font-medium{% endif %}">
+                                    {{ team.name }}
+                                </a>
+                            </div>
+                        </td>
+                        <td class="px-3 py-3 text-center {% if loop.index == 1 %}font-bold text-white{% endif %}">{{ team.wins }}</td>
+                        <td class="px-3 py-3 text-center {% if loop.index == 1 %}font-bold text-white{% endif %}">{{ team.losses }}</td>
+                        <td class="px-3 py-3 text-center {% if loop.index == 1 %}font-bold text-white{% endif %}">{{ "%.3f" | format(team.pct) }}</td>
+                        <td class="px-3 py-3 text-center text-gray-400">{{ team.games_back }}</td>
+                        <td class="px-3 py-3 text-center">{{ team.home_record }}</td>
+                        <td class="px-3 py-3 text-center">{{ team.away_record }}</td>
+                        <td class="px-3 py-3 text-center">{{ team.div_record }}</td>
+                        <td class="px-3 py-3 text-center">{{ team.last_10 }}</td>
+                        <td class="px-3 py-3 text-center">
+                            {% if team.streak != "-" %}
+                            <span class="streak-badge {% if team.streak.startswith('W') %}streak-win{% else %}streak-loss{% endif %}">
+                                {{ team.streak }}
+                            </span>
+                            {% else %}-{% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+    {% endfor %}
+</div>
+
+<!-- NL Divisions -->
+<div id="league-nl" class="space-y-8 hidden">
+    {% for div_key, div_data in standings.items() %}
+    {% if div_data.league == "NL" %}
+    <div class="bg-gray-800/60 rounded-xl border border-gray-700/40 overflow-hidden">
+        <div class="px-4 py-3 bg-gray-750 division-header-nl border-b border-gray-700">
+            <h2 class="text-lg font-semibold text-red-400">{{ div_key }}</h2>
+        </div>
+        <div class="table-responsive">
+            <table class="w-full text-sm text-left table-striped">
+                <thead class="text-xs text-gray-400 uppercase">
+                    <tr>
+                        <th class="px-3 py-3 w-8">#</th>
+                        <th class="px-3 py-3">Team</th>
+                        <th class="px-3 py-3 text-center"><span class="stat-tip" data-tip="Wins">W</span></th>
+                        <th class="px-3 py-3 text-center"><span class="stat-tip" data-tip="Losses">L</span></th>
+                        <th class="px-3 py-3 text-center"><span class="stat-tip" data-tip="Winning Percentage">PCT</span></th>
+                        <th class="px-3 py-3 text-center"><span class="stat-tip" data-tip="Games Behind division leader">GB</span></th>
+                        <th class="px-3 py-3 text-center"><span class="stat-tip" data-tip="Home Record">Home</span></th>
+                        <th class="px-3 py-3 text-center"><span class="stat-tip" data-tip="Away Record">Away</span></th>
+                        <th class="px-3 py-3 text-center"><span class="stat-tip" data-tip="Division Record">Div</span></th>
+                        <th class="px-3 py-3 text-center"><span class="stat-tip" data-tip="Record in last 10 games">L10</span></th>
+                        <th class="px-3 py-3 text-center"><span class="stat-tip" data-tip="Current win/loss streak">Streak</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for team in div_data.teams %}
+                    <tr class="border-b border-gray-700 hover:bg-gray-750{% if loop.index == 1 %} leader-row{% endif %}">
+                        <td class="px-3 py-3 text-gray-500">{{ loop.index }}</td>
+                        <td class="px-3 py-3">
+                            <div class="flex items-center space-x-2">
+                                <img src="https://www.mlbstatic.com/team-logos/team-cap-on-light/{{ team.mlb_id }}.svg"
+                                     alt="{{ team.abbreviation }}"
+                                     class="w-6 h-6 rounded-full bg-gray-700 flex-shrink-0"
+                                     onerror="this.style.display='none'">
+                                <a href="/teams/{{ team.team_id }}"
+                                   class="text-blue-400 hover:text-blue-300 {% if loop.index == 1 %}font-bold{% else %}font-medium{% endif %}">
+                                    {{ team.name }}
+                                </a>
+                            </div>
+                        </td>
+                        <td class="px-3 py-3 text-center {% if loop.index == 1 %}font-bold text-white{% endif %}">{{ team.wins }}</td>
+                        <td class="px-3 py-3 text-center {% if loop.index == 1 %}font-bold text-white{% endif %}">{{ team.losses }}</td>
+                        <td class="px-3 py-3 text-center {% if loop.index == 1 %}font-bold text-white{% endif %}">{{ "%.3f" | format(team.pct) }}</td>
+                        <td class="px-3 py-3 text-center text-gray-400">{{ team.games_back }}</td>
+                        <td class="px-3 py-3 text-center">{{ team.home_record }}</td>
+                        <td class="px-3 py-3 text-center">{{ team.away_record }}</td>
+                        <td class="px-3 py-3 text-center">{{ team.div_record }}</td>
+                        <td class="px-3 py-3 text-center">{{ team.last_10 }}</td>
+                        <td class="px-3 py-3 text-center">
+                            {% if team.streak != "-" %}
+                            <span class="streak-badge {% if team.streak.startswith('W') %}streak-win{% else %}streak-loss{% endif %}">
+                                {{ team.streak }}
+                            </span>
+                            {% else %}-{% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+    {% endfor %}
+</div>
+
+{% else %}
+<div class="text-center py-16">
+    <p class="text-gray-500 text-lg">No standings data available.</p>
+    <p class="text-gray-600 text-sm mt-2">Standings are computed daily from team records.</p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function switchLeague(league) {
+        const alDiv = document.getElementById('league-al');
+        const nlDiv = document.getElementById('league-nl');
+        const tabAL = document.getElementById('tab-al');
+        const tabNL = document.getElementById('tab-nl');
+
+        if (league === 'AL') {
+            alDiv.classList.remove('hidden');
+            nlDiv.classList.add('hidden');
+            tabAL.className = 'px-6 py-2 rounded-md text-sm font-medium transition-colors focus:outline-none tab-active';
+            tabNL.className = 'px-6 py-2 rounded-md text-sm font-medium transition-colors focus:outline-none tab-inactive';
+        } else {
+            nlDiv.classList.remove('hidden');
+            alDiv.classList.add('hidden');
+            tabNL.className = 'px-6 py-2 rounded-md text-sm font-medium transition-colors focus:outline-none tab-active';
+            tabAL.className = 'px-6 py-2 rounded-md text-sm font-medium transition-colors focus:outline-none tab-inactive';
+        }
+    }
+</script>
+{% endblock %}

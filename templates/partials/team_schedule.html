@@ -1,0 +1,34 @@
+{% if games %}
+<div class="divide-y divide-gray-700/50">
+    {% for game in games %}
+    <a href="/games/{{ game.id }}" class="flex items-center justify-between px-4 py-3 hover:bg-gray-750 transition-colors {% if game.game_date == today %}bg-gray-750/50{% endif %}">
+        <div class="flex items-center gap-3">
+            <span class="text-xs text-gray-500 w-16">{{ game.game_date.strftime('%b %d') }}</span>
+            <div>
+                {% if game.home_team_id == team_id %}
+                <span class="text-xs text-gray-500">vs</span>
+                <span class="text-sm text-gray-200">{{ game.away_team_name }}</span>
+                {% else %}
+                <span class="text-xs text-gray-500">@</span>
+                <span class="text-sm text-gray-200">{{ game.home_team_name }}</span>
+                {% endif %}
+            </div>
+        </div>
+        <div>
+            {% if game.status == 'final' %}
+                {% set team_won = (game.home_team_id == team_id and game.home_score > game.away_score) or (game.away_team_id == team_id and game.away_score > game.home_score) %}
+                <span class="text-sm font-bold {% if team_won %}text-green-400{% else %}text-red-400{% endif %}">
+                    {{ 'W' if team_won else 'L' }} {{ game.away_score }}-{{ game.home_score }}
+                </span>
+            {% elif game.status == 'in_progress' %}
+                <span class="text-xs bg-yellow-900 text-yellow-300 px-2 py-0.5 rounded live-pulse">LIVE</span>
+            {% else %}
+                <span class="text-xs text-gray-500">&mdash;</span>
+            {% endif %}
+        </div>
+    </a>
+    {% endfor %}
+</div>
+{% else %}
+<div class="text-center py-6 text-gray-500 text-sm">No games found.</div>
+{% endif %}

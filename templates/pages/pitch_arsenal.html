@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block title %}Pitch Arsenal{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb mb-6">
+    <a href="/">Home</a>
+    <span class="sep">/</span>
+    <a href="/analytics">Analytics</a>
+    <span class="sep">/</span>
+    <span class="current">Pitch Arsenal</span>
+</nav>
+
+<div class="mb-8">
+    <h1 class="text-3xl font-bold text-white mb-2">Pitch Arsenal</h1>
+    <p class="text-gray-400 text-sm sm:text-base">Search for a pitcher to view their pitch repertoire breakdown.</p>
+</div>
+
+<div class="bg-gray-800 rounded-lg border border-gray-700 p-4 sm:p-6 mb-8">
+    <form hx-get="/analytics/pitch-arsenal/results" hx-target="#arsenal-results" hx-swap="innerHTML"
+          hx-indicator="#arsenal-spinner"
+          class="flex flex-col sm:flex-row sm:items-end gap-3 sm:gap-4">
+        <div class="flex-1">
+            <label class="block text-sm text-gray-400 mb-1">Pitcher Name or ID</label>
+            <input type="text" name="player_id" placeholder="e.g. Corbin Burnes or 669203"
+                   required
+                   class="w-full bg-gray-700 text-gray-200 rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+        <div class="w-full sm:w-auto">
+            <label class="block text-sm text-gray-400 mb-1">Season</label>
+            <select name="season_year" class="w-full bg-gray-700 text-gray-200 rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                {% for year in range(current_year, 2014, -1) %}
+                <option value="{{ year }}" {% if year == (season_year|default(current_year)) %}selected{% endif %}>{{ year }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button type="submit" class="w-full sm:w-auto bg-blue-600 hover:bg-blue-500 text-white px-6 py-2 rounded-lg text-sm font-medium transition-colors">
+            Analyze
+        </button>
+    </form>
+    <div id="arsenal-spinner" class="htmx-indicator py-4">
+        <div class="skeleton-card">
+            <div class="skeleton-line h-6 w-1/3"></div>
+            <div class="skeleton-line w-full" style="height:200px;margin-top:12px;"></div>
+            <div class="grid grid-cols-5 gap-3 mt-4">
+                <div class="skeleton-line h-8"></div><div class="skeleton-line h-8"></div>
+                <div class="skeleton-line h-8"></div><div class="skeleton-line h-8"></div>
+                <div class="skeleton-line h-8"></div>
+            </div>
+            <div class="skeleton-line w-3/4 mt-3"></div>
+            <div class="skeleton-line w-1/2"></div>
+        </div>
+    </div>
+</div>
+
+<div id="arsenal-results">
+    {% if arsenal %}
+    {% include "partials/arsenal_table.html" %}
+    {% endif %}
+</div>
+
+<!-- Pitch Type Leaderboard -->
+<div class="mt-12 mb-8">
+    <h2 class="text-2xl font-bold text-white mb-2">Pitch Type Leaderboard</h2>
+    <p class="text-gray-400 text-sm mb-6">Compare the best pitches across all pitchers by type.</p>
+</div>
+
+<div class="bg-gray-800 rounded-lg border border-gray-700 p-4 sm:p-6 mb-8">
+    <form hx-get="/analytics/pitch-arsenal/leaderboard" hx-target="#leaderboard-results" hx-swap="innerHTML"
+          hx-indicator="#leaderboard-spinner"
+          class="flex flex-col sm:flex-row sm:items-end gap-3 sm:gap-4">
+        <div>
+            <label class="block text-sm text-gray-400 mb-1">Pitch Type</label>
+            <select name="pitch_type" class="w-full bg-gray-700 text-gray-200 rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="FF">4-Seam Fastball (FF)</option>
+                <option value="SI">Sinker (SI)</option>
+                <option value="SL">Slider (SL)</option>
+                <option value="CU">Curveball (CU)</option>
+                <option value="CH">Changeup (CH)</option>
+                <option value="FC">Cutter (FC)</option>
+                <option value="ST">Sweeper (ST)</option>
+                <option value="KC">Knuckle Curve (KC)</option>
+                <option value="FS">Splitter (FS)</option>
+            </select>
+        </div>
+        <div>
+            <label class="block text-sm text-gray-400 mb-1">Sort By</label>
+            <select name="sort_by" class="w-full bg-gray-700 text-gray-200 rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="whiff_pct">Whiff %</option>
+                <option value="xwoba_against">xwOBA Against</option>
+                <option value="avg_velocity">Avg Velocity</option>
+            </select>
+        </div>
+        <div>
+            <label class="block text-sm text-gray-400 mb-1">Season</label>
+            <select name="season_year" class="w-full bg-gray-700 text-gray-200 rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                {% for year in range(current_year, 2014, -1) %}
+                <option value="{{ year }}" {% if year == (season_year|default(current_year)) %}selected{% endif %}>{{ year }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button type="submit" class="w-full sm:w-auto bg-purple-600 hover:bg-purple-500 text-white px-6 py-2 rounded-lg text-sm font-medium transition-colors">
+            Show Leaders
+        </button>
+    </form>
+    <div id="leaderboard-spinner" class="htmx-indicator py-4">
+        <div class="skeleton-card">
+            <div class="skeleton-line h-6 w-1/3"></div>
+            <div class="space-y-2 mt-3">
+                <div class="skeleton-line w-full"></div>
+                <div class="skeleton-line w-full"></div>
+                <div class="skeleton-line w-full"></div>
+                <div class="skeleton-line w-full"></div>
+                <div class="skeleton-line w-full"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="leaderboard-results"></div>
+{% endblock %}

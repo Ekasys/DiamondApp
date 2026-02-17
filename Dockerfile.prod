@@ -1,0 +1,63 @@
+# =============================================================================
+# SportsApp Production Dockerfile
+# Multi-stage build for minimal image size
+# =============================================================================
+
+# Stage 1: Builder - install dependencies and build wheels
+FROM python:3.12-slim AS builder
+
+WORKDIR /build
+
+# Install system build dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libpq-dev gcc g++ && \
+    rm -rf /var/lib/apt/lists/*
+
+# Copy only dependency spec first (cache layer)
+COPY pyproject.toml .
+COPY src/__init__.py src/__init__.py
+
+# Build wheels for all dependencies
+RUN pip install --no-cache-dir build && \
+    pip wheel --no-cache-dir --wheel-dir=/build/wheels .
+
+# Stage 2: Runtime - minimal image
+FROM python:3.12-slim AS runtime
+
+WORKDIR /app
+
+# Install only runtime system deps
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libpq5 curl && \
+    rm -rf /var/lib/apt/lists/* && \
+    groupadd -r sportsapp && \
+    useradd -r -g sportsapp -d /app -s /sbin/nologin sportsapp
+
+# Install Python deps from pre-built wheels
+COPY --from=builder /build/wheels /tmp/wheels
+RUN pip install --no-cache-dir --no-index --find-links=/tmp/wheels /tmp/wheels/*.whl && \
+    rm -rf /tmp/wheels
+
+# Copy application code
+COPY --chown=sportsapp:sportsapp . .
+
+ENV PYTHONPATH=/app \
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1
+
+# Healthcheck
+HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
+    CMD curl -f http://localhost:8000/health || exit 1
+
+EXPOSE 8000
+
+USER sportsapp
+
+CMD ["gunicorn", "src.main:app", \
+     "--worker-class", "uvicorn.workers.UvicornWorker", \
+     "--workers", "4", \
+     "--bind", "0.0.0.0:8000", \
+     "--timeout", "120", \
+     "--graceful-timeout", "30", \
+     "--access-logfile", "-", \
+     "--error-logfile", "-"]

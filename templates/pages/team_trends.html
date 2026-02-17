@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% set active_page = "analytics" %}
+
+{% block title %}Team Trends{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb mb-6">
+    <a href="/">Home</a>
+    <span class="sep">/</span>
+    <a href="/analytics">Analytics</a>
+    <span class="sep">/</span>
+    <span class="current">Team Trends</span>
+</nav>
+
+<div class="mb-8">
+    <h1 class="text-3xl font-bold text-white mb-2">Team Trends</h1>
+    <p class="text-gray-400">Rolling performance snapshots for all teams. Click column headers to sort.</p>
+</div>
+
+{% if trends %}
+<div class="table-responsive bg-gray-800 rounded-lg border border-gray-700">
+    <table id="trends-table" class="w-full text-sm text-left table-striped">
+        <thead class="text-xs text-gray-400 uppercase">
+            <tr>
+                <th class="px-4 py-3 sortable">Team</th>
+                <th class="px-4 py-3 sortable">Last 10</th>
+                <th class="px-4 py-3 sortable">Streak</th>
+                <th class="px-4 py-3 sortable"><span class="stat-tip" data-tip="Run differential over last 10 games">Run Diff (10)</span></th>
+                <th class="px-4 py-3 sortable">Home</th>
+                <th class="px-4 py-3 sortable">Away</th>
+                <th class="px-4 py-3 sortable">Division</th>
+                <th class="px-4 py-3 sortable"><span class="stat-tip" data-tip="Runs scored per game, last 30 days">RS/G (30)</span></th>
+                <th class="px-4 py-3 sortable"><span class="stat-tip" data-tip="Runs allowed per game, last 30 days">RA/G (30)</span></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for t in trends %}
+            <tr class="border-b border-gray-700 hover:bg-gray-750">
+                <td class="px-4 py-3">
+                    <a href="/teams/{{ t.team_id }}" class="text-blue-400 hover:text-blue-300 font-medium">{{ t.team_name }}</a>
+                </td>
+                <td class="px-4 py-3 font-medium text-white">{{ t.wins_last_10 }}-{{ t.losses_last_10 }}</td>
+                <td class="px-4 py-3">
+                    {% if t.streak_type %}
+                    <span class="streak-badge {% if t.streak_type == 'W' %}streak-win{% else %}streak-loss{% endif %}">
+                        {{ t.streak_type }}{{ t.streak_count }}
+                    </span>
+                    {% else %}-{% endif %}
+                </td>
+                <td class="px-4 py-3 {% if t.run_diff_last_10 > 0 %}text-green-400{% elif t.run_diff_last_10 < 0 %}text-red-400{% endif %}">
+                    {{ "+%d" | format(t.run_diff_last_10) if t.run_diff_last_10 > 0 else t.run_diff_last_10 }}
+                </td>
+                <td class="px-4 py-3">{{ t.home_record_wins }}-{{ t.home_record_losses }}</td>
+                <td class="px-4 py-3">{{ t.away_record_wins }}-{{ t.away_record_losses }}</td>
+                <td class="px-4 py-3">{{ t.division_wins }}-{{ t.division_losses }}</td>
+                <td class="px-4 py-3">{{ "%.1f" | format(t.avg_runs_scored_last_30) if t.avg_runs_scored_last_30 else '-' }}</td>
+                <td class="px-4 py-3">{{ "%.1f" | format(t.avg_runs_allowed_last_30) if t.avg_runs_allowed_last_30 else '-' }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="text-center py-16">
+    <p class="text-gray-500 text-lg">No team trend data available.</p>
+    <p class="text-gray-600 text-sm mt-2">Trends are computed daily from game results.</p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if trends %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        SportsCharts.enableTableSort('trends-table');
+    });
+</script>
+{% endif %}
+{% endblock %}

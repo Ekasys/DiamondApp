@@ -1,0 +1,69 @@
+<!-- Matchup Result Card -->
+<div class="bg-gray-800 rounded-lg border border-gray-700 p-4 sm:p-6">
+    <!-- Header: Stack on mobile, row on desktop -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
+        <div>
+            <h2 class="text-lg sm:text-xl font-bold text-white">
+                {{ matchup.pitcher_name }} vs {{ matchup.batter_name }}
+            </h2>
+            <div class="flex flex-wrap items-center gap-2 mt-1">
+                <span class="px-2 py-0.5 text-xs rounded
+                    {% if matchup.sample_quality == 'high' %}bg-green-900 text-green-300
+                    {% elif matchup.sample_quality == 'medium' %}bg-yellow-900 text-yellow-300
+                    {% else %}bg-red-900 text-red-300{% endif %}">
+                    {{ matchup.sample_quality|title }} Sample ({{ matchup.raw_pa }} PA)
+                </span>
+                {% if matchup.knn_used %}
+                <span class="px-2 py-0.5 text-xs rounded bg-purple-900 text-purple-300">
+                    K-NN Enhanced
+                </span>
+                {% endif %}
+            </div>
+        </div>
+        <div class="text-left sm:text-right">
+            <div class="text-2xl sm:text-3xl font-bold
+                {% if matchup.shrunk_woba > 0.340 %}text-red-400
+                {% elif matchup.shrunk_woba < 0.290 %}text-green-400
+                {% else %}text-yellow-400{% endif %}">
+                .{{ (matchup.shrunk_woba * 1000)|int }}
+            </div>
+            <div class="text-xs text-gray-500"><span class="stat-tip" data-tip="Bayesian-adjusted wOBA blending matchup data with league averages">Stabilized wOBA</span></div>
+        </div>
+    </div>
+
+    <!-- Stats Comparison -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 mb-6">
+        <div class="bg-gray-900 rounded-lg p-3 text-center">
+            <div class="text-xs text-gray-500 mb-1">Raw AVG</div>
+            <div class="text-base sm:text-lg font-mono text-gray-300">{{ matchup.raw_avg if matchup.raw_avg is not none else '---' }}</div>
+            <div class="text-xs text-blue-400">&rarr; {{ matchup.shrunk_avg }}</div>
+        </div>
+        <div class="bg-gray-900 rounded-lg p-3 text-center">
+            <div class="text-xs text-gray-500 mb-1">Raw OBP</div>
+            <div class="text-base sm:text-lg font-mono text-gray-300">{{ matchup.raw_obp if matchup.raw_obp is not none else '---' }}</div>
+            <div class="text-xs text-blue-400">&rarr; {{ matchup.shrunk_obp }}</div>
+        </div>
+        <div class="bg-gray-900 rounded-lg p-3 text-center">
+            <div class="text-xs text-gray-500 mb-1">Raw SLG</div>
+            <div class="text-base sm:text-lg font-mono text-gray-300">{{ matchup.raw_slg if matchup.raw_slg is not none else '---' }}</div>
+            <div class="text-xs text-blue-400">&rarr; {{ matchup.shrunk_slg }}</div>
+        </div>
+        <div class="bg-gray-900 rounded-lg p-3 text-center">
+            <div class="text-xs text-gray-500 mb-1">Raw wOBA</div>
+            <div class="text-base sm:text-lg font-mono text-gray-300">{{ matchup.raw_woba if matchup.raw_woba is not none else '---' }}</div>
+            <div class="text-xs text-blue-400">&rarr; {{ matchup.shrunk_woba }}</div>
+        </div>
+    </div>
+
+    <!-- Metadata -->
+    <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-6 text-sm text-gray-500">
+        <div>
+            <span class="text-gray-400"><span class="stat-tip" data-tip="How much we regress toward the prior (higher = less matchup data)">Shrinkage:</span></span>
+            {{ (matchup.shrinkage_weight * 100)|round(1) }}% prior weight
+        </div>
+        <div>
+            <span class="text-gray-400">Platoon adj:</span>
+            {{ matchup.platoon_adj|round(3) }} wOBA
+        </div>
+    </div>
+</div>

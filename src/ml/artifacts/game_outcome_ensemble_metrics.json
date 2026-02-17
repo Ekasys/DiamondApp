@@ -1,0 +1,173 @@
+{
+  "feature_count_initial": 102,
+  "feature_count": 58,
+  "features_pruned": 44,
+  "n_base_models": 4,
+  "val_size": 3572,
+  "train_size": 14287,
+  "val_date_range": "2024-07-02 to 2025-09-28",
+  "sharpen_factor": 1.05,
+  "raw_ensemble_brier": 0.2406,
+  "ensemble_brier": 0.2406,
+  "brier_improvement": 0.0,
+  "ensemble_auc": 0.6055,
+  "ensemble_logloss": 0.674,
+  "home_win_rate_train": 0.5314,
+  "home_win_rate_val": 0.5328,
+  "training_time_seconds": 49.5,
+  "prob_stddev": 0.0867,
+  "prob_iqr": 0.1379,
+  "prob_min": 0.3067,
+  "prob_max": 0.7458,
+  "prob_mean": 0.5409,
+  "xgb_deep_auc": 0.6056,
+  "xgb_deep_brier": 0.2405,
+  "xgb_wide_auc": 0.6064,
+  "xgb_wide_brier": 0.2405,
+  "xgb_diverse_auc": 0.6055,
+  "xgb_diverse_brier": 0.2404,
+  "lgbm_auc": 0.5731,
+  "lgbm_brier": 0.2506,
+  "top_features": [
+    {
+      "name": "diff_sp_era",
+      "importance": 0.0463
+    },
+    {
+      "name": "away_bat_avg_bb",
+      "importance": 0.0316
+    },
+    {
+      "name": "diff_sp_fip",
+      "importance": 0.0254
+    },
+    {
+      "name": "away_sp_era",
+      "importance": 0.0244
+    },
+    {
+      "name": "home_bat_avg_bb",
+      "importance": 0.0234
+    },
+    {
+      "name": "home_sp_era",
+      "importance": 0.0226
+    },
+    {
+      "name": "home_sp_whip",
+      "importance": 0.0197
+    },
+    {
+      "name": "home_bat_avg_woba",
+      "importance": 0.0195
+    },
+    {
+      "name": "home_rest_days",
+      "importance": 0.0194
+    },
+    {
+      "name": "away_bp_has_closer",
+      "importance": 0.0194
+    },
+    {
+      "name": "away_sp_whip",
+      "importance": 0.0192
+    },
+    {
+      "name": "home_sp_bb_pct",
+      "importance": 0.0189
+    },
+    {
+      "name": "home_bat_total_hr",
+      "importance": 0.0187
+    },
+    {
+      "name": "is_interleague",
+      "importance": 0.0187
+    },
+    {
+      "name": "away_bat_avg_woba",
+      "importance": 0.0187
+    },
+    {
+      "name": "diff_bat_woba",
+      "importance": 0.0186
+    },
+    {
+      "name": "home_sp_recent_barrel_rate",
+      "importance": 0.0185
+    },
+    {
+      "name": "home_bat_avg_ops",
+      "importance": 0.0184
+    },
+    {
+      "name": "away_sp_recent_k_rate",
+      "importance": 0.0183
+    },
+    {
+      "name": "home_sp_recent_avg_velo",
+      "importance": 0.0183
+    }
+  ],
+  "selected_features": [
+    "home_win_pct_last_10",
+    "away_win_pct_last_10",
+    "home_sp_era",
+    "home_sp_fip",
+    "home_sp_whip",
+    "home_sp_k_pct",
+    "home_sp_bb_pct",
+    "home_sp_ip",
+    "home_sp_war",
+    "away_sp_era",
+    "away_sp_fip",
+    "away_sp_whip",
+    "away_sp_k_pct",
+    "away_sp_xera",
+    "away_sp_war",
+    "home_sp_recent_bb_rate",
+    "home_sp_recent_avg_velo",
+    "home_sp_recent_avg_xwoba",
+    "home_sp_recent_barrel_rate",
+    "away_sp_recent_era",
+    "away_sp_recent_k_rate",
+    "away_sp_recent_bb_rate",
+    "away_sp_recent_avg_xwoba",
+    "away_sp_rest_days",
+    "home_bat_avg_woba",
+    "home_bat_avg_ops",
+    "home_bat_avg_xwoba",
+    "home_bat_total_hr",
+    "home_bat_avg_bb",
+    "home_bat_avg_so",
+    "away_bat_avg_woba",
+    "away_bat_avg_ops",
+    "away_bat_avg_xwoba",
+    "away_bat_total_hr",
+    "away_bat_avg_bb",
+    "away_bat_avg_so",
+    "home_bp_avg_fip",
+    "home_bp_avg_k_pct",
+    "home_bp_avg_bb_pct",
+    "home_bp_has_closer",
+    "away_bp_avg_era",
+    "away_bp_avg_fip",
+    "away_bp_avg_bb_pct",
+    "away_bp_has_closer",
+    "away_sc_avg_exit_velo",
+    "diff_win_pct_10",
+    "diff_sp_era",
+    "diff_sp_fip",
+    "diff_bat_woba",
+    "diff_sp_recent_era",
+    "diff_sc_exit_velo",
+    "home_rest_days",
+    "away_rest_days",
+    "is_home",
+    "park_factor",
+    "season_phase",
+    "is_interleague",
+    "data_quality"
+  ]
+}

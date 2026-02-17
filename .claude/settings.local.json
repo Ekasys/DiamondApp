@@ -1,0 +1,39 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(for dir in \"src\" \"src/api\" \"src/web\" \"src/db\" \"src/db/models\" \"src/db/repositories\" \"src/services\" \"src/ml\" \"src/ml/features\" \"src/ml/models\" \"src/ml/training\" \"src/ingestion\" \"src/tasks\" \"src/analytics\" \"src/schemas\" \"tests\" \"tests/test_api\" \"tests/test_services\" \"tests/test_ml\" \"tests/test_ingestion\" \"tests/test_analytics\" \"tests/test_web\")",
+      "Bash(do touch \"C:/PyDev/SportsApp/$dir/__init__.py\")",
+      "Bash(done)",
+      "Bash(Select-Object -First 100)",
+      "Bash(powershell.exe -ExecutionPolicy Bypass -File \"C:\\\\PyDev\\\\SportsApp\\\\parse_session.ps1\" -FilePath \"C:\\\\Users\\\\ather\\\\.claude\\\\projects\\\\C--PyDev-SportsApp\\\\2c520c73-9369-4a52-81e1-1a06ea1caadd.jsonl\" -Skip 0 -Take 15)",
+      "Bash(powershell.exe -ExecutionPolicy Bypass -File \"C:\\\\PyDev\\\\SportsApp\\\\parse_session.ps1\" -FilePath \"C:\\\\Users\\\\ather\\\\.claude\\\\projects\\\\C--PyDev-SportsApp\\\\2c520c73-9369-4a52-81e1-1a06ea1caadd.jsonl\" -Skip 8 -Take 30)",
+      "Bash(powershell.exe -ExecutionPolicy Bypass -File:*)",
+      "Bash(powershell.exe -ExecutionPolicy Bypass -Command \"Get-Content ''C:\\\\Users\\\\ather\\\\.claude\\\\projects\\\\C--PyDev-SportsApp\\\\2c520c73-9369-4a52-81e1-1a06ea1caadd\\\\subagents\\\\agent-a6bca80.jsonl'' | Measure-Object -Line\")",
+      "Bash(powershell.exe -ExecutionPolicy Bypass -Command \"Test-Path ''C:\\\\Users\\\\ather\\\\.claude\\\\plans\\\\purring-hatching-peacock.md''\")",
+      "Bash(del \"C:\\\\PyDev\\\\SportsApp\\\\parse_session.ps1\")",
+      "Bash(dir:*)",
+      "Bash(docker-compose ps:*)",
+      "Bash(docker-compose logs:*)",
+      "Bash(ls -la \"C:\\\\PyDev\\\\SportsApp\\\\static\"\" 2>/dev/null || echo \"Directory may not exist or is empty \")",
+      "Bash(docker-compose up:*)",
+      "Bash(docker-compose exec:*)",
+      "Bash(curl:*)",
+      "Bash(python:*)",
+      "Bash(docker compose exec:*)",
+      "Bash(docker compose up:*)",
+      "Bash(docker compose:*)",
+      "Bash(ls \"C:\\\\PyDev\\\\SportsApp\\\\alembic\\\\versions\"\" 2>&1 || ls \"C:PyDevSportsAppmigrationsversions\"\")",
+      "Bash(pip install:*)",
+      "Bash(alembic current:*)",
+      "Bash(docker exec:*)",
+      "Bash(xargs:*)",
+      "Bash(nvidia-smi:*)",
+      "Bash(wmic process:*)",
+      "Bash(tasklist:*)",
+      "Bash(findstr:*)",
+      "Bash(DEBUG=false python:*)",
+      "Bash(docker ps:*)",
+      "Bash(gh repo create:*)"
+    ]
+  }
+}

@@ -1,0 +1,227 @@
+{% extends "base.html" %}
+
+{% block title %}{{ player.full_name }}{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb mb-6">
+    <a href="/">Home</a>
+    <span class="sep">/</span>
+    <a href="/players">Players</a>
+    <span class="sep">/</span>
+    <span class="current">{{ player.full_name }}</span>
+</nav>
+
+<!-- Player Header -->
+<div class="bg-gray-800/60 rounded-xl border border-gray-700/40 gradient-top-border animate-in p-4 sm:p-8 mb-8">
+    <div class="flex items-center space-x-4 sm:space-x-6">
+        <img src="{{ player_headshot_url(player.mlb_id) }}" alt="{{ player.full_name }}"
+             class="w-14 h-14 sm:w-20 sm:h-20 rounded-full bg-gray-700 flex-shrink-0 object-cover headshot-glow"
+             loading="lazy"
+             onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="w-14 h-14 sm:w-20 sm:h-20 bg-gray-700 rounded-full items-center justify-center text-xl sm:text-2xl font-bold text-gray-400 flex-shrink-0" style="display:none">
+            {{ player.full_name[0] }}
+        </div>
+        <div class="min-w-0">
+            <div class="flex items-center gap-3">
+                <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white truncate">{{ player.full_name }}</h1>
+                <button class="fav-btn" data-fav-type="players" data-fav-id="{{ player.id }}" data-fav-name="{{ player.full_name }}" title="Add to favorites">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 sm:gap-4 mt-2 text-gray-400 text-sm">
+                <span>{{ player.position }}</span>
+                {% if player.bats %}<span>Bats: {{ player.bats }}</span>{% endif %}
+                {% if player.throws %}<span>Throws: {{ player.throws }}</span>{% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Batting Stats -->
+{% if player.batting_stats %}
+<div class="bg-gray-800/60 rounded-xl border border-gray-700/40 p-4 sm:p-6 mb-8">
+    <h2 class="text-xl font-semibold text-white mb-4">Batting Stats</h2>
+    <div class="overflow-x-auto -mx-4 sm:mx-0">
+        <div class="inline-block min-w-full align-middle px-4 sm:px-0">
+            <table class="w-full text-sm text-left">
+                <thead class="text-xs text-gray-400 uppercase bg-gray-750">
+                    <tr>
+                        <th class="px-3 sm:px-4 py-3 sticky left-0 bg-gray-800 z-10">Year</th>
+                        <th class="px-3 sm:px-4 py-3">G</th>
+                        <th class="px-3 sm:px-4 py-3"><span class="stat-tip" data-tip="Plate Appearances">PA</span></th>
+                        <th class="px-3 sm:px-4 py-3"><span class="stat-tip" data-tip="Batting Average: Hits / At Bats">AVG</span></th>
+                        <th class="px-3 sm:px-4 py-3"><span class="stat-tip" data-tip="On-Base Pct: Times reached base / Plate appearances">OBP</span></th>
+                        <th class="px-3 sm:px-4 py-3"><span class="stat-tip" data-tip="Slugging: Total bases / At Bats">SLG</span></th>
+                        <th class="px-3 sm:px-4 py-3"><span class="stat-tip" data-tip="Home Runs">HR</span></th>
+                        <th class="px-3 sm:px-4 py-3"><span class="stat-tip" data-tip="Runs Batted In">RBI</span></th>
+                        <th class="px-3 sm:px-4 py-3"><span class="stat-tip" data-tip="Weighted On-Base Average: Overall offensive value (league avg ~.310)">wOBA</span></th>
+                        <th class="px-3 sm:px-4 py-3"><span class="stat-tip" data-tip="Expected wOBA based on exit velocity and launch angle">xwOBA</span></th>
+                        <th class="px-3 sm:px-4 py-3"><span class="stat-tip" data-tip="Weighted Runs Created+: Offense vs league avg (100 = average)">wRC+</span></th>
+                        <th class="px-3 sm:px-4 py-3"><span class="stat-tip" data-tip="Wins Above Replacement: Total player value in wins">WAR</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in player.batting_stats %}
+                    <tr class="border-b border-gray-700 hover:bg-gray-750">
+                        <td class="px-3 sm:px-4 py-3 font-medium text-white sticky left-0 bg-gray-800 z-10">{{ s.season_year }}</td>
+                        <td class="px-3 sm:px-4 py-3">{{ s.games }}</td>
+                        <td class="px-3 sm:px-4 py-3">{{ s.pa }}</td>
+                        <td class="px-3 sm:px-4 py-3">{{ "%.3f" | format(s.avg) if s.avg else '-' }}</td>
+                        <td class="px-3 sm:px-4 py-3">{{ "%.3f" | format(s.obp) if s.obp else '-' }}</td>
+                        <td class="px-3 sm:px-4 py-3">{{ "%.3f" | format(s.slg) if s.slg else '-' }}</td>
+                        <td class="px-3 sm:px-4 py-3">{{ s.hr }}</td>
+                        <td class="px-3 sm:px-4 py-3">{{ s.rbi }}</td>
+                        <td class="px-3 sm:px-4 py-3">{{ "%.3f" | format(s.woba) if s.woba else '-' }}</td>
+                        <td class="px-3 sm:px-4 py-3 {% if s.xwoba and s.woba and s.woba > s.xwoba %}text-red-400{% elif s.xwoba and s.woba and s.woba < s.xwoba %}text-green-400{% endif %}">
+                            {{ "%.3f" | format(s.xwoba) if s.xwoba else '-' }}
+                        </td>
+                        <td class="px-3 sm:px-4 py-3">{{ s.wrc_plus if s.wrc_plus else '-' }}</td>
+                        <td class="px-3 sm:px-4 py-3 font-semibold">{{ "%.1f" | format(s.war) if s.war else '-' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <p class="text-xs text-gray-600 mt-2 sm:hidden">&larr; Scroll horizontally to see all stats</p>
+</div>
+{% endif %}
+
+<!-- Batted Ball Profile (Exit Velocity vs Launch Angle) -->
+{% if player.batting_stats %}
+<div class="bg-gray-800/60 rounded-xl border border-gray-700/40 p-4 sm:p-6 mb-8">
+    <div class="flex items-center justify-between mb-4">
+        <h2 class="text-xl font-semibold text-white">Batted Ball Profile</h2>
+        <span class="text-xs text-gray-500">Exit Velocity vs Launch Angle</span>
+    </div>
+    <div id="spray-chart-container"
+         hx-get="/players/{{ player.id }}/spray-chart?season_year={{ player.batting_stats[-1].season_year if player.batting_stats else 2024 }}"
+         hx-trigger="load"
+         hx-swap="innerHTML">
+        <div class="skeleton-card"><div class="skeleton-line w-full h-8"></div><div style="height:300px" class="skeleton-line w-full"></div></div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Season Projections -->
+{% if projections %}
+<div class="bg-gray-800/60 rounded-xl border border-blue-500/30 glow-blue p-4 sm:p-6 mb-8">
+    <h2 class="text-xl font-semibold text-blue-400 mb-4">Season Projections</h2>
+    <p class="text-gray-500 text-xs mb-4">ML model projections &mdash; updated weekly</p>
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+        {% set proj = projections[0] %}
+        {% if proj.projected_avg %}
+        <div class="bg-gray-750 rounded-lg p-3 sm:p-4 text-center">
+            <p class="text-xs text-gray-400 uppercase">AVG</p>
+            <p class="text-xl sm:text-2xl font-bold text-white stat-number-glow">{{ "%.3f" | format(proj.projected_avg) }}</p>
+        </div>
+        {% endif %}
+        {% if proj.projected_hr %}
+        <div class="bg-gray-750 rounded-lg p-3 sm:p-4 text-center">
+            <p class="text-xs text-gray-400 uppercase">HR</p>
+            <p class="text-xl sm:text-2xl font-bold text-white stat-number-glow">{{ proj.projected_hr }}</p>
+        </div>
+        {% endif %}
+        {% if proj.projected_rbi %}
+        <div class="bg-gray-750 rounded-lg p-3 sm:p-4 text-center">
+            <p class="text-xs text-gray-400 uppercase">RBI</p>
+            <p class="text-xl sm:text-2xl font-bold text-white stat-number-glow">{{ proj.projected_rbi }}</p>
+        </div>
+        {% endif %}
+        {% if proj.projected_era %}
+        <div class="bg-gray-750 rounded-lg p-3 sm:p-4 text-center">
+            <p class="text-xs text-gray-400 uppercase">ERA</p>
+            <p class="text-xl sm:text-2xl font-bold text-white stat-number-glow">{{ "%.2f" | format(proj.projected_era) }}</p>
+        </div>
+        {% endif %}
+        {% if proj.projected_woba %}
+        <div class="bg-gray-750 rounded-lg p-3 sm:p-4 text-center">
+            <p class="text-xs text-gray-400 uppercase">wOBA</p>
+            <p class="text-xl sm:text-2xl font-bold text-white stat-number-glow">{{ "%.3f" | format(proj.projected_woba) }}</p>
+        </div>
+        {% endif %}
+        {% if proj.projected_war is not none %}
+        <div class="bg-gray-750 rounded-lg p-3 sm:p-4 text-center">
+            <p class="text-xs text-gray-400 uppercase">WAR</p>
+            <p class="text-xl sm:text-2xl font-bold text-white stat-number-glow">{{ "%.1f" | format(proj.projected_war) }}</p>
+        </div>
+        {% endif %}
+    </div>
+    <p class="text-xs text-gray-600 mt-3">{{ proj.model_name }} v{{ proj.model_version }} &mdash; {{ proj.predicted_at.strftime('%b %d, %Y') }}</p>
+</div>
+{% endif %}
+
+<!-- Pitch Movement Chart (for pitchers) -->
+{% if player.pitching_stats %}
+<div class="bg-gray-800/60 rounded-xl border border-gray-700/40 p-4 sm:p-6 mb-8">
+    <div class="flex items-center justify-between mb-4">
+        <h2 class="text-xl font-semibold text-white">Pitch Movement</h2>
+        <span class="text-xs text-gray-500">Horizontal vs Vertical Break</span>
+    </div>
+    <div id="pitch-movement-container"
+         hx-get="/players/{{ player.id }}/pitch-movement?season_year={{ player.pitching_stats[-1].season_year if player.pitching_stats else 2024 }}"
+         hx-trigger="load"
+         hx-swap="innerHTML">
+        <div class="skeleton-card"><div class="skeleton-line w-full h-8"></div><div style="height:300px" class="skeleton-line w-full"></div></div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Pitching Stats -->
+{% if player.pitching_stats %}
+<div class="bg-gray-800/60 rounded-xl border border-gray-700/40 p-4 sm:p-6">
+    <h2 class="text-xl font-semibold text-white mb-4">Pitching Stats</h2>
+    <div class="overflow-x-auto -mx-4 sm:mx-0">
+        <div class="inline-block min-w-full align-middle px-4 sm:px-0">
+            <table class="w-full text-sm text-left">
+                <thead class="text-xs text-gray-400 uppercase bg-gray-750">
+                    <tr>
+                        <th class="px-3 sm:px-4 py-3 sticky left-0 bg-gray-800 z-10">Year</th>
+                        <th class="px-3 sm:px-4 py-3">G</th>
+                        <th class="px-3 sm:px-4 py-3">GS</th>
+                        <th class="px-3 sm:px-4 py-3"><span class="stat-tip" data-tip="Innings Pitched">IP</span></th>
+                        <th class="px-3 sm:px-4 py-3">W</th>
+                        <th class="px-3 sm:px-4 py-3">L</th>
+                        <th class="px-3 sm:px-4 py-3"><span class="stat-tip" data-tip="Earned Run Average: Earned runs per 9 innings">ERA</span></th>
+                        <th class="px-3 sm:px-4 py-3"><span class="stat-tip" data-tip="Fielding Independent Pitching: ERA estimator using K, BB, HR">FIP</span></th>
+                        <th class="px-3 sm:px-4 py-3"><span class="stat-tip" data-tip="Walks + Hits per Inning Pitched">WHIP</span></th>
+                        <th class="px-3 sm:px-4 py-3"><span class="stat-tip" data-tip="Strikeout Rate: Strikeouts / Batters faced">K%</span></th>
+                        <th class="px-3 sm:px-4 py-3"><span class="stat-tip" data-tip="Walk Rate: Walks / Batters faced">BB%</span></th>
+                        <th class="px-3 sm:px-4 py-3"><span class="stat-tip" data-tip="Wins Above Replacement: Total player value in wins">WAR</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in player.pitching_stats %}
+                    <tr class="border-b border-gray-700 hover:bg-gray-750">
+                        <td class="px-3 sm:px-4 py-3 font-medium text-white sticky left-0 bg-gray-800 z-10">{{ s.season_year }}</td>
+                        <td class="px-3 sm:px-4 py-3">{{ s.games }}</td>
+                        <td class="px-3 sm:px-4 py-3">{{ s.gs }}</td>
+                        <td class="px-3 sm:px-4 py-3">{{ "%.1f" | format(s.ip) }}</td>
+                        <td class="px-3 sm:px-4 py-3">{{ s.wins }}</td>
+                        <td class="px-3 sm:px-4 py-3">{{ s.losses }}</td>
+                        <td class="px-3 sm:px-4 py-3">{{ "%.2f" | format(s.era) if s.era else '-' }}</td>
+                        <td class="px-3 sm:px-4 py-3">{{ "%.2f" | format(s.fip) if s.fip else '-' }}</td>
+                        <td class="px-3 sm:px-4 py-3">{{ "%.2f" | format(s.whip) if s.whip else '-' }}</td>
+                        <td class="px-3 sm:px-4 py-3">{{ "%.1f" | format(s.k_pct * 100) if s.k_pct else '-' }}%</td>
+                        <td class="px-3 sm:px-4 py-3">{{ "%.1f" | format(s.bb_pct * 100) if s.bb_pct else '-' }}%</td>
+                        <td class="px-3 sm:px-4 py-3 font-semibold">{{ "%.1f" | format(s.war) if s.war else '-' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <p class="text-xs text-gray-600 mt-2 sm:hidden">&larr; Scroll horizontally to see all stats</p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        SportsCharts.initFavorites();
+    });
+</script>
+{% endblock %}

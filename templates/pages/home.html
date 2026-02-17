@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% set active_page = "games" %}
+
+{% block title %}Games - {{ date.strftime('%b %d, %Y') }}{% endblock %}
+
+{% block content %}
+<div class="mb-8">
+    <div class="flex items-center justify-between flex-wrap gap-2 mb-4">
+        <h1 class="text-3xl font-extrabold text-white tracking-tight">Games</h1>
+        <span class="ts-badge" id="last-refreshed">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <span id="refresh-time">Just now</span>
+        </span>
+    </div>
+
+    <!-- Date navigator -->
+    <div class="date-nav flex-wrap">
+        <a href="/games/date/{{ prev_date }}"
+           class="inline-flex items-center px-3 py-2 bg-gray-700 hover:bg-gray-600 border border-gray-600 rounded-lg text-sm text-gray-300 transition-colors">
+            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+            </svg>
+            Prev
+        </a>
+
+        <div class="text-center">
+            <p class="text-lg font-semibold text-white">{{ date.strftime('%A, %B %d, %Y') }}</p>
+        </div>
+
+        <a href="/games/date/{{ next_date }}"
+           class="inline-flex items-center px-3 py-2 bg-gray-700 hover:bg-gray-600 border border-gray-600 rounded-lg text-sm text-gray-300 transition-colors">
+            Next
+            <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+            </svg>
+        </a>
+
+        <a href="/"
+           class="inline-flex items-center px-4 py-2 btn-gradient-blue rounded-lg text-sm text-white font-semibold">
+            Today
+        </a>
+    </div>
+</div>
+
+{% if games %}
+<div id="games-grid"
+     hx-get="{{ request.url }}"
+     hx-trigger="every 60s"
+     hx-select="#games-grid"
+     hx-swap="outerHTML"
+     hx-indicator="#htmx-indicator"
+     class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    {% for game in games %}
+    <a href="/games/{{ game.id }}" class="block bg-gray-800/60 rounded-xl border border-gray-700/40 hover:border-blue-500/40 p-6 card-hover animate-in">
+        <div class="flex justify-between items-center mb-4">
+            <span class="text-xs font-semibold px-2.5 py-1 rounded-full
+                {% if game.status == 'final' %}badge-final
+                {% elif game.status == 'in_progress' %}badge-live live-pulse
+                {% else %}badge-scheduled{% endif %}">
+                {% if game.status == 'in_progress' %}
+                    <span class="inline-block w-2 h-2 bg-yellow-400 rounded-full mr-1 animate-pulse"></span>LIVE
+                {% else %}
+                    {{ game.status | upper }}
+                {% endif %}
+            </span>
+            {% if game.home_win_probability_pre %}
+            <span class="text-xs text-gray-400">
+                Win Prob: {{ "%.0f" | format(game.home_win_probability_pre * 100) }}%
+            </span>
+            {% endif %}
+        </div>
+
+        <div class="space-y-3">
+            <div class="flex justify-between items-center">
+                <div class="flex items-center gap-3">
+                    {% if game.away_team_mlb_id %}
+                    <img src="{{ team_logo_url(game.away_team_mlb_id) }}" alt="" class="w-8 h-8 logo-glow" loading="lazy" onerror="this.style.display='none'">
+                    {% endif %}
+                    <div>
+                        <span class="text-lg font-bold text-white">{{ game.away_team_name or 'Away' }}</span>
+                        {% if game.away_starter_name %}
+                        <p class="text-xs text-gray-500">SP: {{ game.away_starter_name }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+                <span class="text-2xl font-extrabold {% if game.away_score is not none and game.home_score is not none and game.away_score > game.home_score %}neon-winner{% else %}text-gray-400 neon-score{% endif %}">
+                    {{ game.away_score if game.away_score is not none else '-' }}
+                </span>
+            </div>
+
+            <div class="flex justify-between items-center">
+                <div class="flex items-center gap-3">
+                    {% if game.home_team_mlb_id %}
+                    <img src="{{ team_logo_url(game.home_team_mlb_id) }}" alt="" class="w-8 h-8 logo-glow" loading="lazy" onerror="this.style.display='none'">
+                    {% endif %}
+                    <div>
+                        <span class="text-lg font-bold text-white">{{ game.home_team_name or 'Home' }}</span>
+                        {% if game.home_starter_name %}
+                        <p class="text-xs text-gray-500">SP: {{ game.home_starter_name }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+                <span class="text-2xl font-extrabold {% if game.home_score is not none and game.away_score is not none and game.home_score > game.away_score %}neon-winner{% else %}text-gray-400 neon-score{% endif %}">
+                    {{ game.home_score if game.home_score is not none else '-' }}
+                </span>
+            </div>
+        </div>
+
+        {% if game.home_win_probability_pre %}
+        <div class="mt-4">
+            <div class="flex items-center space-x-2">
+                <span class="text-xs text-gray-500 w-8 text-right font-medium">{{ "%.0f" | format((1 - game.home_win_probability_pre) * 100) }}%</span>
+                <div class="flex-1 bg-gray-700/50 rounded-full h-2 overflow-hidden">
+                    <div class="h-2 rounded-full wp-bar wp-bar-blue"
+                         style="width: {{ "%.0f" | format(game.home_win_probability_pre * 100) }}%">
+                    </div>
+                </div>
+                <span class="text-xs text-gray-500 w-8 font-medium">{{ "%.0f" | format(game.home_win_probability_pre * 100) }}%</span>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if game.venue_name %}
+        <p class="text-xs text-gray-500 mt-4">{{ game.venue_name }}</p>
+        {% endif %}
+    </a>
+    {% endfor %}
+</div>
+{% else %}
+<div class="text-center py-16">
+    <svg class="mx-auto h-16 w-16 text-gray-700 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+    </svg>
+    <p class="text-gray-500 text-lg">No games scheduled for {{ date.strftime('%B %d, %Y') }}.</p>
+    <p class="text-gray-600 text-sm mt-2">Check back during the MLB season.</p>
+    <a href="/" class="inline-block mt-4 text-blue-400 hover:text-blue-300 text-sm">Back to today</a>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function() {
+    var lastRefresh = new Date();
+    function updateTimestamp() {
+        var el = document.getElementById('refresh-time');
+        if (!el) return;
+        var diff = Math.floor((new Date() - lastRefresh) / 1000);
+        if (diff < 5) el.textContent = 'Just now';
+        else if (diff < 60) el.textContent = diff + 's ago';
+        else el.textContent = Math.floor(diff / 60) + 'm ago';
+    }
+    setInterval(updateTimestamp, 5000);
+    document.body.addEventListener('htmx:afterSwap', function(e) {
+        if (e.detail.target && e.detail.target.id === 'games-grid') {
+            lastRefresh = new Date();
+            updateTimestamp();
+        }
+    });
+})();
+</script>
+{% endblock %}

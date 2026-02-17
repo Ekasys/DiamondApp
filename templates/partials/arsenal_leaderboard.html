@@ -1,0 +1,60 @@
+{% set pitch_names = {
+    "FF": "4-Seam Fastball", "SI": "Sinker", "SL": "Slider",
+    "CU": "Curveball", "CH": "Changeup", "FC": "Cutter",
+    "ST": "Sweeper", "KC": "Knuckle Curve", "FS": "Splitter"
+} %}
+
+{% if leaders %}
+<div class="bg-gray-800 rounded-lg border border-gray-700 p-6">
+    <h3 class="text-lg font-semibold text-white mb-1">
+        {{ pitch_names.get(pitch_type, pitch_type) }} Leaders — {{ season_year }}
+    </h3>
+    <p class="text-gray-500 text-xs mb-4">
+        Sorted by {{ "Whiff %" if sort_by == "whiff_pct" else ("xwOBA Against" if sort_by == "xwoba_against" else "Avg Velocity") }}
+        &middot; Min 100 pitches
+    </p>
+    <div class="table-responsive">
+        <table id="arsenal-leader-table" class="w-full text-sm text-left table-striped">
+            <thead class="text-xs text-gray-400 uppercase">
+                <tr>
+                    <th class="px-4 py-3 sortable">#</th>
+                    <th class="px-4 py-3 sortable">Pitcher</th>
+                    <th class="px-4 py-3 sortable">Count</th>
+                    <th class="px-4 py-3 sortable">Avg Velo</th>
+                    <th class="px-4 py-3 sortable">Spin</th>
+                    <th class="px-4 py-3 sortable {% if sort_by == 'whiff_pct' %}text-blue-400{% endif %}">Whiff%</th>
+                    <th class="px-4 py-3 sortable {% if sort_by == 'xwoba_against' %}text-blue-400{% endif %}">xwOBA</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for entry in leaders %}
+                <tr class="border-b border-gray-700 hover:bg-gray-750">
+                    <td class="px-4 py-3 text-gray-500">{{ loop.index }}</td>
+                    <td class="px-4 py-3">
+                        <a href="/players/{{ entry.player_id }}" class="text-blue-400 hover:text-blue-300 font-medium">
+                            {{ entry.player_name | default("Player #" ~ entry.player_id) }}
+                        </a>
+                    </td>
+                    <td class="px-4 py-3">{{ entry.pitch_count }}</td>
+                    <td class="px-4 py-3">{{ "%.1f" | format(entry.avg_velocity) if entry.avg_velocity else '-' }}</td>
+                    <td class="px-4 py-3">{{ entry.avg_spin_rate if entry.avg_spin_rate else '-' }}</td>
+                    <td class="px-4 py-3 font-semibold {% if entry.whiff_pct and entry.whiff_pct >= 30 %}text-green-400{% elif entry.whiff_pct and entry.whiff_pct <= 15 %}text-red-400{% endif %}">
+                        {{ "%.1f" | format(entry.whiff_pct) if entry.whiff_pct else '-' }}%
+                    </td>
+                    <td class="px-4 py-3 {% if entry.xwoba_against and entry.xwoba_against <= 0.280 %}text-green-400{% elif entry.xwoba_against and entry.xwoba_against >= 0.370 %}text-red-400{% endif %}">
+                        {{ "%.3f" | format(entry.xwoba_against) if entry.xwoba_against else '-' }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+<script>
+    SportsCharts.enableTableSort('arsenal-leader-table');
+</script>
+{% else %}
+<div class="text-center py-8 text-gray-500">
+    No data found for this pitch type/season. Try a different combination.
+</div>
+{% endif %}

@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block title %}Win Probability - Game {{ game.id }}{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb mb-6">
+    <a href="/">Home</a>
+    <span class="sep">/</span>
+    <a href="/games">Games</a>
+    <span class="sep">/</span>
+    <a href="/games/{{ game.id }}">{{ game.away_team_name }} @ {{ game.home_team_name }}</a>
+    <span class="sep">/</span>
+    <span class="current">Win Probability</span>
+</nav>
+
+<div class="mb-8">
+    <h1 class="text-3xl font-bold text-white mb-2">Win Probability</h1>
+    <p class="text-gray-400">{{ game.away_team_name }} @ {{ game.home_team_name }} — {{ game.game_date.strftime('%B %d, %Y') }}</p>
+</div>
+
+{% if wpa_plays %}
+<div class="bg-gray-800 rounded-lg border border-gray-700 p-6 mb-8">
+    <h2 class="text-xl font-semibold text-white mb-4">Win Probability Chart</h2>
+    <div id="wpa-chart" style="height: 400px;"></div>
+    <script>
+        (function() {
+            var plays = {{ wpa_plays | tojson }};
+            var x = plays.map(function(p, i) { return i + 1; });
+            var y = plays.map(function(p) { return p.win_prob_after * 100; });
+
+            var hoverText = plays.map(function(p) {
+                return 'Inn ' + p.inning + ' ' + p.half + ': ' + p.event + '<br>WP: ' + (p.win_prob_after * 100).toFixed(1) + '%';
+            });
+
+            Plotly.newPlot('wpa-chart', [{
+                x: x,
+                y: y,
+                type: 'scatter',
+                mode: 'lines',
+                fill: 'tozeroy',
+                line: { color: '#3b82f6', width: 2 },
+                fillcolor: 'rgba(59, 130, 246, 0.1)',
+                text: hoverText,
+                hoverinfo: 'text'
+            }], {
+                paper_bgcolor: 'rgba(0,0,0,0)',
+                plot_bgcolor: 'rgba(0,0,0,0)',
+                xaxis: {
+                    title: 'Play',
+                    color: '#9ca3af',
+                    gridcolor: '#374151'
+                },
+                yaxis: {
+                    title: 'Home Win Probability (%)',
+                    color: '#9ca3af',
+                    gridcolor: '#374151',
+                    range: [0, 100]
+                },
+                shapes: [{
+                    type: 'line',
+                    x0: 0, x1: x.length,
+                    y0: 50, y1: 50,
+                    line: { color: '#6b7280', width: 1, dash: 'dash' }
+                }],
+                margin: { t: 10, b: 60, l: 60, r: 20 },
+                font: { color: '#9ca3af' }
+            }, { responsive: true });
+        })();
+    </script>
+</div>
+
+{% if leaders.positive or leaders.negative %}
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+    {% if leaders.positive %}
+    <div class="bg-gray-800 rounded-lg border border-gray-700 p-6">
+        <h3 class="text-lg font-semibold text-green-400 mb-4">Top Positive WPA</h3>
+        <div class="space-y-3">
+            {% for entry in leaders.positive[:5] %}
+            <div class="flex justify-between items-center">
+                <a href="/players/{{ entry.player_id }}" class="text-blue-400 hover:text-blue-300 text-sm">{{ entry.player_name }}</a>
+                <span class="text-green-400 font-semibold">+{{ "%.3f" | format(entry.wpa) }}</span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    {% if leaders.negative %}
+    <div class="bg-gray-800 rounded-lg border border-gray-700 p-6">
+        <h3 class="text-lg font-semibold text-red-400 mb-4">Top Negative WPA</h3>
+        <div class="space-y-3">
+            {% for entry in leaders.negative[:5] %}
+            <div class="flex justify-between items-center">
+                <a href="/players/{{ entry.player_id }}" class="text-blue-400 hover:text-blue-300 text-sm">{{ entry.player_name }}</a>
+                <span class="text-red-400 font-semibold">{{ "%.3f" | format(entry.wpa) }}</span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endif %}
+
+<div class="bg-gray-800 rounded-lg border border-gray-700 p-6">
+    <h2 class="text-xl font-semibold text-white mb-4">Play-by-Play WPA</h2>
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+            <thead class="text-xs text-gray-400 uppercase">
+                <tr>
+                    <th class="px-4 py-3">AB#</th>
+                    <th class="px-4 py-3">Inning</th>
+                    <th class="px-4 py-3">Event</th>
+                    <th class="px-4 py-3"><span class="stat-tip" data-tip="Win probability before this play">WP Before</span></th>
+                    <th class="px-4 py-3"><span class="stat-tip" data-tip="Win probability after this play">WP After</span></th>
+                    <th class="px-4 py-3"><span class="stat-tip" data-tip="Win Probability Added: Impact on game win probability">WPA</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for play in wpa_plays %}
+                <tr class="border-b border-gray-700 hover:bg-gray-750">
+                    <td class="px-4 py-3">{{ play.at_bat_number }}</td>
+                    <td class="px-4 py-3">{{ play.half }} {{ play.inning }}</td>
+                    <td class="px-4 py-3 text-white">{{ play.event | replace('_', ' ') | title }}</td>
+                    <td class="px-4 py-3">{{ "%.1f" | format(play.win_prob_before * 100) }}%</td>
+                    <td class="px-4 py-3">{{ "%.1f" | format(play.win_prob_after * 100) }}%</td>
+                    <td class="px-4 py-3 font-semibold {% if play.wpa > 0 %}text-green-400{% elif play.wpa < 0 %}text-red-400{% endif %}">
+                        {{ "%+.3f" | format(play.wpa) }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="text-center py-16">
+    <p class="text-gray-500 text-lg">No WPA data available for this game.</p>
+    <p class="text-gray-600 text-sm mt-2">WPA requires pitch-level data and a pre-built win expectancy matrix.</p>
+</div>
+{% endif %}
+{% endblock %}

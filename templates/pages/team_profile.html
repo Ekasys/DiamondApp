@@ -1,0 +1,228 @@
+{% extends "base.html" %}
+{% set active_page = "teams" %}
+
+{% block title %}{{ team.name }}{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb mb-6">
+    <a href="/">Home</a>
+    <span class="sep">/</span>
+    <a href="/teams">Teams</a>
+    <span class="sep">/</span>
+    <span class="current">{{ team.name }}</span>
+</nav>
+
+<!-- Team header -->
+<div class="bg-gray-800/60 rounded-xl border border-gray-700/40 p-8 gradient-top-border animate-in mb-8">
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between">
+        <div class="flex items-start gap-5">
+            <img src="{{ team_logo_url(team.mlb_id) }}" alt="{{ team.name }}"
+                 class="w-16 h-16 md:w-20 md:h-20 flex-shrink-0 logo-glow" loading="lazy"
+                 onerror="this.style.display='none'">
+            <div>
+            <div class="flex items-center gap-3 mb-2">
+                <h1 class="text-3xl font-extrabold tracking-tight text-white">{{ team.name }}</h1>
+                <button class="fav-btn" data-fav-type="teams" data-fav-id="{{ team.id }}" data-fav-name="{{ team.name }}" title="Add to favorites">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="flex items-center flex-wrap gap-3 text-gray-400 text-sm">
+                {% if team.abbreviation %}
+                <span class="bg-gray-700 px-2 py-0.5 rounded text-xs font-mono text-gray-300">{{ team.abbreviation }}</span>
+                {% endif %}
+                <span>{{ team.league }}</span>
+                <span class="text-gray-600">|</span>
+                <span>{{ team.division }}</span>
+                {% if team.ballpark_name %}
+                <span class="text-gray-600">|</span>
+                <span>{{ team.ballpark_name }}</span>
+                {% endif %}
+            </div>
+        </div>
+        </div>
+        {% if team.streak_type %}
+        <div class="mt-4 md:mt-0">
+            <span class="streak-badge {% if team.streak_type == 'W' %}streak-win{% else %}streak-loss{% endif %} text-lg px-3 py-1">
+                {{ team.streak_type }}{{ team.streak_count }}
+            </span>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Stats grid -->
+{% if team.wins_last_10 is not none %}
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+    <!-- Last 10 -->
+    <div class="bg-gray-800/60 rounded-xl border border-gray-700/40 p-5 card-hover">
+        <h3 class="text-xs text-gray-500 uppercase tracking-wider mb-2">Last 10</h3>
+        <p class="text-2xl font-bold text-white">{{ team.wins_last_10 }}-{{ team.losses_last_10 }}</p>
+        {% if team.wins_last_10 is not none and team.losses_last_10 is not none %}
+        <div class="mt-2 bg-gray-700 rounded-full h-1.5 overflow-hidden">
+            {% set win_pct_10 = team.wins_last_10 / (team.wins_last_10 + team.losses_last_10) * 100 if (team.wins_last_10 + team.losses_last_10) > 0 else 50 %}
+            <div class="h-1.5 rounded-full {% if win_pct_10 >= 60 %}bg-green-500{% elif win_pct_10 >= 40 %}bg-yellow-500{% else %}bg-red-500{% endif %}"
+                 style="width: {{ "%.0f" | format(win_pct_10) }}%"></div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Run Diff (Last 10) -->
+    <div class="bg-gray-800/60 rounded-xl border border-gray-700/40 p-5 card-hover">
+        <h3 class="text-xs text-gray-500 uppercase tracking-wider mb-2"><span class="stat-tip" data-tip="Run differential over last 10 games">Run Diff (10)</span></h3>
+        {% if team.run_diff_last_10 is not none %}
+        <p class="text-2xl font-bold {% if team.run_diff_last_10 > 0 %}text-green-400{% elif team.run_diff_last_10 < 0 %}text-red-400{% else %}text-gray-400{% endif %}">
+            {{ "+%d" | format(team.run_diff_last_10) if team.run_diff_last_10 > 0 else team.run_diff_last_10 }}
+        </p>
+        {% else %}
+        <p class="text-2xl font-bold text-gray-500">-</p>
+        {% endif %}
+    </div>
+
+    <!-- Home Record -->
+    <div class="bg-gray-800/60 rounded-xl border border-gray-700/40 p-5 card-hover">
+        <h3 class="text-xs text-gray-500 uppercase tracking-wider mb-2">Home</h3>
+        {% if team.home_record_wins is not none %}
+        <p class="text-2xl font-bold text-white">{{ team.home_record_wins }}-{{ team.home_record_losses }}</p>
+        {% else %}
+        <p class="text-2xl font-bold text-gray-500">-</p>
+        {% endif %}
+    </div>
+
+    <!-- Away Record -->
+    <div class="bg-gray-800/60 rounded-xl border border-gray-700/40 p-5 card-hover">
+        <h3 class="text-xs text-gray-500 uppercase tracking-wider mb-2">Away</h3>
+        {% if team.away_record_wins is not none %}
+        <p class="text-2xl font-bold text-white">{{ team.away_record_wins }}-{{ team.away_record_losses }}</p>
+        {% else %}
+        <p class="text-2xl font-bold text-gray-500">-</p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Second stats row -->
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+    <!-- Division Record -->
+    <div class="bg-gray-800/60 rounded-xl border border-gray-700/40 p-5 card-hover">
+        <h3 class="text-xs text-gray-500 uppercase tracking-wider mb-2">Division</h3>
+        {% if team.division_wins is not none %}
+        <p class="text-2xl font-bold text-white">{{ team.division_wins }}-{{ team.division_losses }}</p>
+        {% else %}
+        <p class="text-2xl font-bold text-gray-500">-</p>
+        {% endif %}
+    </div>
+
+    <!-- Runs Scored per Game (30) -->
+    <div class="bg-gray-800/60 rounded-xl border border-gray-700/40 p-5 card-hover">
+        <h3 class="text-xs text-gray-500 uppercase tracking-wider mb-2"><span class="stat-tip" data-tip="Runs scored per game, last 30 days">Runs Scored/G</span></h3>
+        {% if team.avg_runs_scored_last_30 is not none %}
+        <p class="text-2xl font-bold text-white">{{ "%.1f" | format(team.avg_runs_scored_last_30) }}</p>
+        {% else %}
+        <p class="text-2xl font-bold text-gray-500">-</p>
+        {% endif %}
+    </div>
+
+    <!-- Runs Allowed per Game (30) -->
+    <div class="bg-gray-800/60 rounded-xl border border-gray-700/40 p-5 card-hover">
+        <h3 class="text-xs text-gray-500 uppercase tracking-wider mb-2"><span class="stat-tip" data-tip="Runs allowed per game, last 30 days">Runs Allowed/G</span></h3>
+        {% if team.avg_runs_allowed_last_30 is not none %}
+        <p class="text-2xl font-bold text-white">{{ "%.1f" | format(team.avg_runs_allowed_last_30) }}</p>
+        {% else %}
+        <p class="text-2xl font-bold text-gray-500">-</p>
+        {% endif %}
+    </div>
+
+    <!-- Streak -->
+    <div class="bg-gray-800/60 rounded-xl border border-gray-700/40 p-5 card-hover">
+        <h3 class="text-xs text-gray-500 uppercase tracking-wider mb-2">Streak</h3>
+        {% if team.streak_type %}
+        <p class="text-2xl font-bold {% if team.streak_type == 'W' %}text-green-400{% else %}text-red-400{% endif %}">
+            {{ team.streak_type }}{{ team.streak_count }}
+        </p>
+        {% else %}
+        <p class="text-2xl font-bold text-gray-500">-</p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Run differential gauge chart -->
+{% if team.run_diff_last_10 is not none %}
+<div class="bg-gray-800/60 rounded-xl border border-gray-700/40 p-6 mb-8">
+    <h3 class="text-sm text-gray-400 uppercase tracking-wider mb-4">Run Differential (Last 10 Games)</h3>
+    <div id="run-diff-gauge" style="height: 120px;"></div>
+</div>
+{% endif %}
+
+{% else %}
+<div class="bg-gray-800/60 rounded-xl border border-gray-700/40 p-8 mb-8 text-center">
+    <p class="text-gray-500">No trend data available yet for this team.</p>
+    <p class="text-gray-600 text-sm mt-1">Trends are computed daily from game results.</p>
+</div>
+{% endif %}
+
+<!-- Upcoming Schedule -->
+<div class="bg-gray-800/60 rounded-xl border border-gray-700/40 p-6 mb-8">
+    <div class="flex items-center justify-between mb-4">
+        <h2 class="text-xl font-semibold text-white">Recent & Upcoming</h2>
+        <a href="/schedule" class="text-xs text-blue-400 hover:text-blue-300">Full Schedule &rarr;</a>
+    </div>
+    <div hx-get="/teams/{{ team.id }}/schedule"
+         hx-trigger="load"
+         hx-swap="innerHTML"
+         hx-indicator="#htmx-indicator">
+        <div class="skeleton-card">
+            <div class="skeleton-line w-full"></div>
+            <div class="skeleton-line w-3/4"></div>
+            <div class="skeleton-line w-full"></div>
+            <div class="skeleton-line w-3/4"></div>
+            <div class="skeleton-line w-full"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Roster -->
+{% if roster %}
+<div class="bg-gray-800/60 rounded-xl border border-gray-700/40 p-6 mb-8">
+    <h2 class="text-xl font-semibold text-white mb-4">Roster ({{ roster | length }})</h2>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        {% for p in roster %}
+        <a href="/players/{{ p.id }}" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-gray-750 transition-colors group">
+            <img src="{{ player_headshot_url(p.mlb_id) }}" alt=""
+                 class="w-9 h-9 rounded-full bg-gray-700 flex-shrink-0 object-cover roster-headshot"
+                 loading="lazy" onerror="this.outerHTML='<div class=&quot;w-9 h-9 bg-gray-700 rounded-full flex items-center justify-center text-sm font-bold text-gray-400 flex-shrink-0&quot;>{{ p.full_name[0] }}</div>'">
+            <div class="min-w-0">
+                <p class="text-sm font-medium text-blue-400 group-hover:text-blue-300 truncate">{{ p.full_name }}</p>
+                <p class="text-xs text-gray-500">{{ p.position }}{% if p.bats %} · {{ p.bats }}/{{ p.throws }}{% endif %}</p>
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<!-- Links -->
+<div class="flex flex-wrap gap-3">
+    <a href="/analytics/team-trends" class="inline-flex items-center bg-gray-700 hover:bg-gray-600 text-gray-300 px-4 py-2 rounded-lg text-sm font-medium transition-colors border border-gray-600">
+        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
+        </svg>
+        View All Team Trends
+    </a>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if team.run_diff_last_10 is not none %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        SportsCharts.runDiffGauge('run-diff-gauge', {{ team.run_diff_last_10 }}, 'Run Diff (Last 10)');
+    });
+</script>
+{% endif %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        SportsCharts.initFavorites();
+    });
+</script>
+{% endblock %}

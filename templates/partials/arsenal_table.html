@@ -1,0 +1,72 @@
+<div class="bg-gray-800 rounded-lg border border-gray-700 p-6 mb-8">
+    <h2 class="text-xl font-semibold text-white mb-4">Pitch Repertoire — {{ season_year }}</h2>
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+            <thead class="text-xs text-gray-400 uppercase">
+                <tr>
+                    <th class="px-4 py-3">Pitch</th>
+                    <th class="px-4 py-3">Count</th>
+                    <th class="px-4 py-3">Usage%</th>
+                    <th class="px-4 py-3">Avg Velo</th>
+                    <th class="px-4 py-3">Max Velo</th>
+                    <th class="px-4 py-3"><span class="stat-tip" data-tip="Spin rate in revolutions per minute">Spin (rpm)</span></th>
+                    <th class="px-4 py-3"><span class="stat-tip" data-tip="Horizontal movement in inches vs no-spin pitch">H-Break</span></th>
+                    <th class="px-4 py-3"><span class="stat-tip" data-tip="Vertical movement in inches (rise vs drop)">V-Break</span></th>
+                    <th class="px-4 py-3"><span class="stat-tip" data-tip="Swing-and-miss rate on this pitch">Whiff%</span></th>
+                    <th class="px-4 py-3"><span class="stat-tip" data-tip="Expected wOBA when batter puts this pitch in play">xwOBA</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in arsenal.pitches %}
+                <tr class="border-b border-gray-700 hover:bg-gray-750">
+                    <td class="px-4 py-3 font-medium text-white">{{ p.pitch_type_name }}</td>
+                    <td class="px-4 py-3">{{ p.pitch_count }}</td>
+                    <td class="px-4 py-3">{{ "%.1f" | format(p.usage_pct) }}%</td>
+                    <td class="px-4 py-3">{{ "%.1f" | format(p.avg_velocity) if p.avg_velocity else '-' }}</td>
+                    <td class="px-4 py-3">{{ "%.1f" | format(p.max_velocity) if p.max_velocity else '-' }}</td>
+                    <td class="px-4 py-3">{{ p.avg_spin_rate if p.avg_spin_rate else '-' }}</td>
+                    <td class="px-4 py-3">{{ "%.1f" | format(p.avg_pfx_x) if p.avg_pfx_x is not none else '-' }}"</td>
+                    <td class="px-4 py-3">{{ "%.1f" | format(p.avg_pfx_z) if p.avg_pfx_z is not none else '-' }}"</td>
+                    <td class="px-4 py-3 {% if p.whiff_pct and p.whiff_pct >= 30 %}text-green-400{% elif p.whiff_pct and p.whiff_pct <= 15 %}text-red-400{% endif %}">
+                        {{ "%.1f" | format(p.whiff_pct) if p.whiff_pct else '-' }}%
+                    </td>
+                    <td class="px-4 py-3 {% if p.xwoba_against and p.xwoba_against <= 0.280 %}text-green-400{% elif p.xwoba_against and p.xwoba_against >= 0.370 %}text-red-400{% endif %}">
+                        {{ "%.3f" | format(p.xwoba_against) if p.xwoba_against else '-' }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% if arsenal.pitches %}
+<div class="bg-gray-800 rounded-lg border border-gray-700 p-6">
+    <h2 class="text-xl font-semibold text-white mb-4">Usage Distribution</h2>
+    <div id="usage-chart" style="height: 350px;"></div>
+    <script>
+        (function() {
+            var pitches = {{ arsenal.pitches | tojson }};
+            var labels = pitches.map(function(p) { return p.pitch_type_name; });
+            var values = pitches.map(function(p) { return p.usage_pct; });
+            Plotly.newPlot('usage-chart', [{
+                labels: labels,
+                values: values,
+                type: 'pie',
+                hole: 0.4,
+                textinfo: 'label+percent',
+                textfont: { color: '#e5e7eb', size: 12 },
+                marker: {
+                    colors: ['#3b82f6', '#ef4444', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4', '#f97316']
+                }
+            }], {
+                paper_bgcolor: 'rgba(0,0,0,0)',
+                plot_bgcolor: 'rgba(0,0,0,0)',
+                showlegend: false,
+                margin: { t: 10, b: 10, l: 10, r: 10 },
+                font: { color: '#9ca3af' }
+            }, { responsive: true });
+        })();
+    </script>
+</div>
+{% endif %}

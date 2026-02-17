@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+{% set active_page = "players" %}
+
+{% block title %}Player Leaderboards{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb mb-6">
+    <a href="/">Home</a>
+    <span class="sep">/</span>
+    <a href="/players">Players</a>
+    <span class="sep">/</span>
+    <span class="current">Leaderboards</span>
+</nav>
+
+<div class="mb-8">
+    <h1 class="text-3xl font-bold text-white mb-2">Player Leaderboards</h1>
+    <p class="text-gray-400">Top performers by stat category &middot; {{ season_year }} season</p>
+</div>
+
+<!-- Filters -->
+<form method="get" action="/players/leaders" class="flex flex-wrap items-end gap-4 mb-8">
+    <!-- Preserve active tab -->
+    <input type="hidden" name="tab" value="{{ active_tab }}">
+
+    <!-- Season Year -->
+    <div>
+        <label for="season_year" class="block text-xs text-gray-400 mb-1">Season</label>
+        <select name="season_year" id="season_year" onchange="this.form.submit()"
+                class="bg-gray-700 text-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 border border-gray-600">
+            {% for y in range(current_year, 2014, -1) %}
+            <option value="{{ y }}" {% if y == season_year %}selected{% endif %}>{{ y }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <!-- Stat Category -->
+    <div>
+        <label for="stat" class="block text-xs text-gray-400 mb-1">Sort By</label>
+        <select name="stat" id="stat" onchange="this.form.submit()"
+                class="bg-gray-700 text-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 border border-gray-600">
+            {% if active_tab == "batting" %}
+            <option value="war" {% if selected_stat == "war" %}selected{% endif %}>WAR</option>
+            <option value="avg" {% if selected_stat == "avg" %}selected{% endif %}>AVG</option>
+            <option value="hr" {% if selected_stat == "hr" %}selected{% endif %}>HR</option>
+            <option value="rbi" {% if selected_stat == "rbi" %}selected{% endif %}>RBI</option>
+            <option value="obp" {% if selected_stat == "obp" %}selected{% endif %}>OBP</option>
+            <option value="slg" {% if selected_stat == "slg" %}selected{% endif %}>SLG</option>
+            <option value="woba" {% if selected_stat == "woba" %}selected{% endif %}>wOBA</option>
+            <option value="xwoba" {% if selected_stat == "xwoba" %}selected{% endif %}>xwOBA</option>
+            <option value="wrc_plus" {% if selected_stat == "wrc_plus" %}selected{% endif %}>wRC+</option>
+            <option value="barrel_pct" {% if selected_stat == "barrel_pct" %}selected{% endif %}>Barrel%</option>
+            {% else %}
+            <option value="war" {% if selected_stat == "war" %}selected{% endif %}>WAR</option>
+            <option value="era" {% if selected_stat == "era" %}selected{% endif %}>ERA</option>
+            <option value="fip" {% if selected_stat == "fip" %}selected{% endif %}>FIP</option>
+            <option value="whip" {% if selected_stat == "whip" %}selected{% endif %}>WHIP</option>
+            <option value="k_pct" {% if selected_stat == "k_pct" %}selected{% endif %}>K%</option>
+            <option value="bb_pct" {% if selected_stat == "bb_pct" %}selected{% endif %}>BB%</option>
+            <option value="xera" {% if selected_stat == "xera" %}selected{% endif %}>xERA</option>
+            <option value="groundball_pct" {% if selected_stat == "groundball_pct" %}selected{% endif %}>Groundball%</option>
+            {% endif %}
+        </select>
+    </div>
+</form>
+
+<!-- Batting / Pitching Tab Toggle -->
+<div class="flex items-center gap-2 mb-6 flex-wrap">
+    <a href="/players/leaders?season_year={{ season_year }}&stat={{ selected_stat }}&tab=batting"
+       class="px-4 py-2 rounded-lg text-sm font-medium transition-colors {% if active_tab == 'batting' %}bg-blue-600 text-white{% else %}bg-gray-700 text-gray-300 hover:bg-gray-600{% endif %}">
+        Batting
+    </a>
+    <a href="/players/leaders?season_year={{ season_year }}&stat={{ selected_stat }}&tab=pitching"
+       class="px-4 py-2 rounded-lg text-sm font-medium transition-colors {% if active_tab == 'pitching' %}bg-blue-600 text-white{% else %}bg-gray-700 text-gray-300 hover:bg-gray-600{% endif %}">
+        Pitching
+    </a>
+    <div class="ml-auto">
+        <a href="/players/compare" class="inline-flex items-center px-3 py-2 bg-gray-700 hover:bg-gray-600 border border-gray-600 rounded-lg text-sm text-gray-300 transition-colors">
+            <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
+            </svg>
+            Compare
+        </a>
+    </div>
+</div>
+
+{% if active_tab == "batting" %}
+<!-- ========== BATTING LEADERBOARD ========== -->
+<div class="bg-gray-800 rounded-lg border border-gray-700 p-6">
+    <h2 class="text-xl font-semibold text-white mb-1">Batting Leaders</h2>
+    <p class="text-gray-500 text-xs mb-4">Minimum 100 PA &middot; Sorted by {{ selected_stat|upper }}</p>
+
+    {% if batting %}
+    <div class="table-responsive">
+        <table id="batting-leaders-table" class="w-full text-sm text-left table-striped">
+            <thead class="text-xs text-gray-400 uppercase">
+                <tr>
+                    <th class="px-4 py-3">#</th>
+                    <th class="px-4 py-3 sortable">Player</th>
+                    <th class="px-4 py-3 sortable"><span class="stat-tip" data-tip="Plate Appearances">PA</span></th>
+                    <th class="px-4 py-3 sortable {% if selected_stat == 'avg' %}text-blue-400 font-semibold{% endif %}"><span class="stat-tip" data-tip="Batting Average: Hits / At Bats">AVG</span></th>
+                    <th class="px-4 py-3 sortable {% if selected_stat == 'obp' %}text-blue-400 font-semibold{% endif %}"><span class="stat-tip" data-tip="On-Base Pct: Times reached base / Plate appearances">OBP</span></th>
+                    <th class="px-4 py-3 sortable {% if selected_stat == 'slg' %}text-blue-400 font-semibold{% endif %}"><span class="stat-tip" data-tip="Slugging: Total bases / At Bats">SLG</span></th>
+                    <th class="px-4 py-3 sortable {% if selected_stat == 'hr' %}text-blue-400 font-semibold{% endif %}"><span class="stat-tip" data-tip="Home Runs">HR</span></th>
+                    <th class="px-4 py-3 sortable {% if selected_stat == 'rbi' %}text-blue-400 font-semibold{% endif %}"><span class="stat-tip" data-tip="Runs Batted In">RBI</span></th>
+                    <th class="px-4 py-3 sortable {% if selected_stat == 'woba' %}text-blue-400 font-semibold{% endif %}"><span class="stat-tip" data-tip="Weighted On-Base Average: Overall offensive value (league avg ~.310)">wOBA</span></th>
+                    <th class="px-4 py-3 sortable {% if selected_stat == 'xwoba' %}text-blue-400 font-semibold{% endif %}"><span class="stat-tip" data-tip="Expected wOBA based on exit velocity and launch angle">xwOBA</span></th>
+                    <th class="px-4 py-3 sortable {% if selected_stat == 'wrc_plus' %}text-blue-400 font-semibold{% endif %}"><span class="stat-tip" data-tip="Weighted Runs Created+: Offense vs league avg (100 = average)">wRC+</span></th>
+                    <th class="px-4 py-3 sortable {% if selected_stat == 'war' %}text-blue-400 font-semibold{% endif %}"><span class="stat-tip" data-tip="Wins Above Replacement: Total player value in wins">WAR</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in batting %}
+                <tr class="border-b border-gray-700 hover:bg-gray-750">
+                    <td class="px-4 py-3 text-gray-500">{{ loop.index }}</td>
+                    <td class="px-4 py-3">
+                        <a href="/players/{{ s.player.id }}" class="text-blue-400 hover:text-blue-300">{{ s.player.full_name }}</a>
+                    </td>
+                    <td class="px-4 py-3">{{ s.pa }}</td>
+                    <td class="px-4 py-3 {% if selected_stat == 'avg' %}text-blue-400 font-semibold{% endif %}">{{ "%.3f"|format(s.avg) if s.avg is not none else '-' }}</td>
+                    <td class="px-4 py-3 {% if selected_stat == 'obp' %}text-blue-400 font-semibold{% endif %}">{{ "%.3f"|format(s.obp) if s.obp is not none else '-' }}</td>
+                    <td class="px-4 py-3 {% if selected_stat == 'slg' %}text-blue-400 font-semibold{% endif %}">{{ "%.3f"|format(s.slg) if s.slg is not none else '-' }}</td>
+                    <td class="px-4 py-3 {% if selected_stat == 'hr' %}text-blue-400 font-semibold{% endif %}">{{ s.hr if s.hr is not none else '-' }}</td>
+                    <td class="px-4 py-3 {% if selected_stat == 'rbi' %}text-blue-400 font-semibold{% endif %}">{{ s.rbi if s.rbi is not none else '-' }}</td>
+                    <td class="px-4 py-3 {% if selected_stat == 'woba' %}text-blue-400 font-semibold{% endif %}">{{ "%.3f"|format(s.woba) if s.woba is not none else '-' }}</td>
+                    <td class="px-4 py-3 {% if selected_stat == 'xwoba' %}text-blue-400 font-semibold{% endif %}">{{ "%.3f"|format(s.xwoba) if s.xwoba is not none else '-' }}</td>
+                    <td class="px-4 py-3 {% if selected_stat == 'wrc_plus' %}text-blue-400 font-semibold{% endif %}">{{ s.wrc_plus|int if s.wrc_plus is not none else '-' }}</td>
+                    <td class="px-4 py-3 {% if selected_stat == 'war' %}text-blue-400 font-semibold{% endif %} {% if s.war is not none and s.war >= 5.0 %}text-green-400{% elif s.war is not none and s.war >= 3.0 %}text-yellow-400{% else %}text-white{% endif %}">
+                        {{ "%.1f"|format(s.war) if s.war is not none else '-' }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="text-center py-12 text-gray-500">
+        No batting leaders found for {{ season_year }}.
+    </div>
+    {% endif %}
+</div>
+
+{% else %}
+<!-- ========== PITCHING LEADERBOARD ========== -->
+<div class="bg-gray-800 rounded-lg border border-gray-700 p-6">
+    <h2 class="text-xl font-semibold text-white mb-1">Pitching Leaders</h2>
+    <p class="text-gray-500 text-xs mb-4">Minimum 20 IP &middot; Sorted by {{ selected_stat|upper }}</p>
+
+    {% if pitching %}
+    <div class="table-responsive">
+        <table id="pitching-leaders-table" class="w-full text-sm text-left table-striped">
+            <thead class="text-xs text-gray-400 uppercase">
+                <tr>
+                    <th class="px-4 py-3">#</th>
+                    <th class="px-4 py-3 sortable">Player</th>
+                    <th class="px-4 py-3 sortable"><span class="stat-tip" data-tip="Innings Pitched">IP</span></th>
+                    <th class="px-4 py-3 sortable">W-L</th>
+                    <th class="px-4 py-3 sortable {% if selected_stat == 'era' %}text-blue-400 font-semibold{% endif %}"><span class="stat-tip" data-tip="Earned Run Average: Earned runs per 9 innings">ERA</span></th>
+                    <th class="px-4 py-3 sortable {% if selected_stat == 'fip' %}text-blue-400 font-semibold{% endif %}"><span class="stat-tip" data-tip="Fielding Independent Pitching: ERA estimator using K, BB, HR">FIP</span></th>
+                    <th class="px-4 py-3 sortable {% if selected_stat == 'whip' %}text-blue-400 font-semibold{% endif %}"><span class="stat-tip" data-tip="Walks + Hits per Inning Pitched">WHIP</span></th>
+                    <th class="px-4 py-3 sortable {% if selected_stat == 'k_pct' %}text-blue-400 font-semibold{% endif %}"><span class="stat-tip" data-tip="Strikeout Rate: Strikeouts / Batters faced">K%</span></th>
+                    <th class="px-4 py-3 sortable {% if selected_stat == 'bb_pct' %}text-blue-400 font-semibold{% endif %}"><span class="stat-tip" data-tip="Walk Rate: Walks / Batters faced">BB%</span></th>
+                    <th class="px-4 py-3 sortable {% if selected_stat == 'xera' %}text-blue-400 font-semibold{% endif %}"><span class="stat-tip" data-tip="Expected ERA from Statcast data">xERA</span></th>
+                    <th class="px-4 py-3 sortable {% if selected_stat == 'war' %}text-blue-400 font-semibold{% endif %}"><span class="stat-tip" data-tip="Wins Above Replacement: Total player value in wins">WAR</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in pitching %}
+                <tr class="border-b border-gray-700 hover:bg-gray-750">
+                    <td class="px-4 py-3 text-gray-500">{{ loop.index }}</td>
+                    <td class="px-4 py-3">
+                        <a href="/players/{{ s.player.id }}" class="text-blue-400 hover:text-blue-300">{{ s.player.full_name }}</a>
+                    </td>
+                    <td class="px-4 py-3">{{ "%.1f"|format(s.ip) if s.ip is not none else '-' }}</td>
+                    <td class="px-4 py-3">{{ s.wins if s.wins is not none else 0 }}-{{ s.losses if s.losses is not none else 0 }}</td>
+                    <td class="px-4 py-3 {% if selected_stat == 'era' %}text-blue-400 font-semibold{% endif %}">{{ "%.2f"|format(s.era) if s.era is not none else '-' }}</td>
+                    <td class="px-4 py-3 {% if selected_stat == 'fip' %}text-blue-400 font-semibold{% endif %}">{{ "%.2f"|format(s.fip) if s.fip is not none else '-' }}</td>
+                    <td class="px-4 py-3 {% if selected_stat == 'whip' %}text-blue-400 font-semibold{% endif %}">{{ "%.2f"|format(s.whip) if s.whip is not none else '-' }}</td>
+                    <td class="px-4 py-3 {% if selected_stat == 'k_pct' %}text-blue-400 font-semibold{% endif %}">{{ "%.1f"|format(s.k_pct * 100) if s.k_pct is not none else '-' }}%</td>
+                    <td class="px-4 py-3 {% if selected_stat == 'bb_pct' %}text-blue-400 font-semibold{% endif %}">{{ "%.1f"|format(s.bb_pct * 100) if s.bb_pct is not none else '-' }}%</td>
+                    <td class="px-4 py-3 {% if selected_stat == 'xera' %}text-blue-400 font-semibold{% endif %}">{{ "%.2f"|format(s.xera) if s.xera is not none else '-' }}</td>
+                    <td class="px-4 py-3 {% if selected_stat == 'war' %}text-blue-400 font-semibold{% endif %} {% if s.war is not none and s.war >= 5.0 %}text-green-400{% elif s.war is not none and s.war >= 3.0 %}text-yellow-400{% else %}text-white{% endif %}">
+                        {{ "%.1f"|format(s.war) if s.war is not none else '-' }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="text-center py-12 text-gray-500">
+        No pitching leaders found for {{ season_year }}.
+    </div>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        SportsCharts.enableTableSort('batting-leaders-table');
+        SportsCharts.enableTableSort('pitching-leaders-table');
+    });
+</script>
+{% endblock %}

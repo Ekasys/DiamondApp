@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+
+{% block title %}Regression Alerts{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb mb-6">
+    <a href="/">Home</a>
+    <span class="sep">/</span>
+    <a href="/analytics">Analytics</a>
+    <span class="sep">/</span>
+    <span class="current">Regression Alerts</span>
+</nav>
+
+<div class="mb-8">
+    <h1 class="text-3xl font-bold text-white mb-2">Regression Alerts</h1>
+    <p class="text-gray-400">Players whose actual stats diverge significantly from expected performance</p>
+</div>
+
+<!-- Summary Cards -->
+<div class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 mb-8">
+    <div class="bg-red-900/30 border border-red-800 rounded-lg p-3 sm:p-4 text-center">
+        <div class="text-xl sm:text-2xl font-bold text-red-400">{{ summary.critical_count }}</div>
+        <div class="text-xs text-red-300">Critical</div>
+    </div>
+    <div class="bg-orange-900/30 border border-orange-800 rounded-lg p-3 sm:p-4 text-center">
+        <div class="text-xl sm:text-2xl font-bold text-orange-400">{{ summary.high_count }}</div>
+        <div class="text-xs text-orange-300">High</div>
+    </div>
+    <div class="bg-yellow-900/30 border border-yellow-800 rounded-lg p-3 sm:p-4 text-center">
+        <div class="text-xl sm:text-2xl font-bold text-yellow-400">{{ summary.medium_count }}</div>
+        <div class="text-xs text-yellow-300">Medium</div>
+    </div>
+    <div class="bg-blue-900/30 border border-blue-800 rounded-lg p-3 sm:p-4 text-center">
+        <div class="text-xl sm:text-2xl font-bold text-blue-400">{{ summary.low_count }}</div>
+        <div class="text-xs text-blue-300">Low</div>
+    </div>
+</div>
+
+<!-- Filter Tabs -->
+<div class="flex gap-2 mb-6 flex-wrap">
+    <a href="/analytics/alerts?season_year={{ season_year }}"
+       class="px-3 py-1.5 rounded-lg text-sm font-medium transition-colors {% if not severity_filter %}bg-blue-600 text-white{% else %}bg-gray-700 text-gray-300 hover:bg-gray-600{% endif %}">
+        All
+    </a>
+    <a href="/analytics/alerts?season_year={{ season_year }}&severity=critical"
+       class="px-3 py-1.5 rounded-lg text-sm font-medium transition-colors {% if severity_filter == 'critical' %}bg-red-600 text-white{% else %}bg-gray-700 text-gray-300 hover:bg-gray-600{% endif %}">
+        Critical
+    </a>
+    <a href="/analytics/alerts?season_year={{ season_year }}&severity=high"
+       class="px-3 py-1.5 rounded-lg text-sm font-medium transition-colors {% if severity_filter == 'high' %}bg-orange-600 text-white{% else %}bg-gray-700 text-gray-300 hover:bg-gray-600{% endif %}">
+        High
+    </a>
+    <a href="/analytics/alerts?season_year={{ season_year }}&severity=medium"
+       class="px-3 py-1.5 rounded-lg text-sm font-medium transition-colors {% if severity_filter == 'medium' %}bg-yellow-600 text-white{% else %}bg-gray-700 text-gray-300 hover:bg-gray-600{% endif %}">
+        Medium
+    </a>
+</div>
+
+<!-- Alerts List -->
+<div class="space-y-4">
+    {% for alert in summary.alerts %}
+    <div class="bg-gray-800 rounded-lg border border-gray-700 p-4 sm:p-5">
+        <!-- Mobile: Stack vertically, Desktop: Row layout -->
+        <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 mb-3">
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="/players/{{ alert.player_id }}" class="text-base sm:text-lg font-semibold text-blue-400 hover:text-blue-300">
+                    {{ alert.player_name }}
+                </a>
+                <span class="text-sm text-gray-500">{{ alert.position }}</span>
+                <span class="px-2 py-0.5 text-xs rounded
+                    {% if alert.severity == 'critical' %}bg-red-900 text-red-300
+                    {% elif alert.severity == 'high' %}bg-orange-900 text-orange-300
+                    {% elif alert.severity == 'medium' %}bg-yellow-900 text-yellow-300
+                    {% else %}bg-blue-900 text-blue-300{% endif %}">
+                    {{ alert.severity|title }}
+                </span>
+                <span class="px-2 py-0.5 text-xs rounded
+                    {% if alert.direction == 'overperforming' %}bg-green-900 text-green-300
+                    {% else %}bg-purple-900 text-purple-300{% endif %}">
+                    {{ alert.direction|title }}
+                </span>
+            </div>
+            <div class="text-left sm:text-right">
+                <span class="text-xs text-gray-500">{{ alert.category|replace('_', ' ')|title }}</span>
+            </div>
+        </div>
+
+        <p class="text-gray-300 text-sm mb-3">{{ alert.message }}</p>
+
+        <!-- Stats: Grid on mobile, flex on desktop -->
+        <div class="grid grid-cols-2 sm:flex sm:items-center gap-3 sm:gap-6 text-sm text-gray-500">
+            <div>
+                <span class="text-gray-400">Actual:</span>
+                <span class="font-mono">{{ alert.actual_value }}</span>
+            </div>
+            <div>
+                <span class="text-gray-400">Expected:</span>
+                <span class="font-mono">{{ alert.expected_value }}</span>
+            </div>
+            <div>
+                <span class="text-gray-400">Delta:</span>
+                <span class="font-mono {% if alert.delta > 0 %}text-green-400{% else %}text-red-400{% endif %}">
+                    {{ '%+.3f'|format(alert.delta) }}
+                </span>
+            </div>
+            <div>
+                <span class="text-gray-400">{{ 'IP' if 'pitching' in alert.category else 'PA' }}:</span>
+                <span class="font-mono">{{ alert.pa_or_ip }}</span>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="text-center py-12 text-gray-500">
+        No regression alerts found for the selected filters.
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

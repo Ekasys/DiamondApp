@@ -1,0 +1,52 @@
+{% if data %}
+<div id="spray-chart-plot" style="height: 350px;"></div>
+<script>
+(function() {
+    var data = {{ data | tojson }};
+    if (!data.length) return;
+
+    // Color by event type
+    var colors = data.map(function(d) {
+        if (d.event === 'home_run') return '#ef4444';
+        if (d.event === 'triple') return '#f59e0b';
+        if (d.event === 'double') return '#3b82f6';
+        if (d.event === 'single') return '#10b981';
+        if (d.is_barrel) return '#ec4899';
+        return '#6b7280';
+    });
+
+    var sizes = data.map(function(d) {
+        return d.is_barrel ? 10 : 6;
+    });
+
+    var hover = data.map(function(d) {
+        return d.event + '<br>EV: ' + (d.launch_speed || '-') + ' mph<br>LA: ' + (d.launch_angle || '-') + '°<br>Dist: ' + (d.hit_distance || '-') + ' ft';
+    });
+
+    Plotly.newPlot('spray-chart-plot', [{
+        x: data.map(function(d) { return d.launch_angle; }),
+        y: data.map(function(d) { return d.launch_speed; }),
+        mode: 'markers',
+        type: 'scatter',
+        marker: { color: colors, size: sizes, opacity: 0.7 },
+        text: hover,
+        hoverinfo: 'text',
+    }], SportsCharts.layout({
+        xaxis: { title: 'Launch Angle (°)', range: [-90, 90] },
+        yaxis: { title: 'Exit Velocity (mph)' },
+        margin: { t: 10, b: 50, l: 60, r: 20 },
+        shapes: [{
+            type: 'rect', x0: 8, x1: 32, y0: 98, y1: 120,
+            line: { color: '#ec4899', width: 1, dash: 'dot' },
+            fillcolor: 'rgba(236, 72, 153, 0.05)',
+        }],
+        annotations: [{
+            x: 20, y: 118, text: 'Barrel Zone', showarrow: false,
+            font: { color: '#ec4899', size: 10 },
+        }],
+    }), SportsCharts.plotConfig);
+})();
+</script>
+{% else %}
+<p class="text-gray-500 text-sm text-center py-4">No batted ball data available for this season.</p>
+{% endif %}

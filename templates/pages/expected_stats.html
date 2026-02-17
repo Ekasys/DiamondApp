@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% set active_page = "analytics" %}
+
+{% block title %}Expected Stats - Regression Candidates{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb mb-6">
+    <a href="/">Home</a>
+    <span class="sep">/</span>
+    <a href="/analytics">Analytics</a>
+    <span class="sep">/</span>
+    <span class="current">Regression Candidates</span>
+</nav>
+
+<div class="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between">
+    <div>
+        <h1 class="text-3xl font-bold text-white mb-2">Regression Candidates</h1>
+        <p class="text-gray-400">Batters whose actual wOBA diverges significantly from expected (xwOBA).</p>
+    </div>
+    <div class="mt-4 sm:mt-0">
+        <form method="get" action="/analytics/expected-stats" class="flex items-center space-x-2">
+            <label for="season_year" class="text-gray-400 text-sm">Season:</label>
+            <select name="season_year" id="season_year" onchange="this.form.submit()"
+                    class="bg-gray-700 border border-gray-600 text-white rounded px-3 py-1.5 text-sm">
+                {% for year in range(current_year, 2017, -1) %}
+                <option value="{{ year }}" {% if year == season_year %}selected{% endif %}>{{ year }}</option>
+                {% endfor %}
+            </select>
+        </form>
+    </div>
+</div>
+
+{% if candidates.overperformers %}
+<div class="bg-gray-800 rounded-lg border border-gray-700 p-6 mb-8">
+    <h2 class="text-xl font-semibold text-red-400 mb-4">Overperformers (Due for Regression Down)</h2>
+    <p class="text-gray-500 text-xs mb-4">Actual wOBA exceeds xwOBA -- batted ball quality doesn't fully support current production.</p>
+    <div class="table-responsive">
+        <table id="overperformers-table" class="w-full text-sm text-left table-striped">
+            <thead class="text-xs text-gray-400 uppercase">
+                <tr>
+                    <th class="px-4 py-3 sortable">Player</th>
+                    <th class="px-4 py-3 sortable"><span class="stat-tip" data-tip="Plate Appearances">PA</span></th>
+                    <th class="px-4 py-3 sortable"><span class="stat-tip" data-tip="Batting Average: Hits / At Bats">AVG</span></th>
+                    <th class="px-4 py-3 sortable"><span class="stat-tip" data-tip="Expected Batting Average from Statcast data">xBA</span></th>
+                    <th class="px-4 py-3 sortable"><span class="stat-tip" data-tip="Weighted On-Base Average: Overall offensive value (league avg ~.310)">wOBA</span></th>
+                    <th class="px-4 py-3 sortable"><span class="stat-tip" data-tip="Expected wOBA based on exit velocity and launch angle">xwOBA</span></th>
+                    <th class="px-4 py-3 sortable"><span class="stat-tip" data-tip="Difference between actual and expected stat">Delta</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in candidates.overperformers %}
+                <tr class="border-b border-gray-700 hover:bg-gray-750">
+                    <td class="px-4 py-3">
+                        <a href="/players/{{ p.player_id }}" class="text-blue-400 hover:text-blue-300">{{ p.full_name }}</a>
+                    </td>
+                    <td class="px-4 py-3">{{ p.pa }}</td>
+                    <td class="px-4 py-3">{{ "%.3f" | format(p.avg) if p.avg else '-' }}</td>
+                    <td class="px-4 py-3">{{ "%.3f" | format(p.xba) if p.xba else '-' }}</td>
+                    <td class="px-4 py-3 font-medium">{{ "%.3f" | format(p.woba) }}</td>
+                    <td class="px-4 py-3">{{ "%.3f" | format(p.xwoba) }}</td>
+                    <td class="px-4 py-3 text-red-400 font-semibold">
+                        <div class="flex items-center space-x-2">
+                            <span>+{{ "%.3f" | format(p.delta) }}</span>
+                            <span class="spark-bar bg-red-500" style="width: {{ (p.delta * 500) | int }}px; opacity: 0.7;"></span>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+{% if candidates.underperformers %}
+<div class="bg-gray-800 rounded-lg border border-gray-700 p-6">
+    <h2 class="text-xl font-semibold text-green-400 mb-4">Underperformers (Due for Regression Up)</h2>
+    <p class="text-gray-500 text-xs mb-4">Actual wOBA is lower than xwOBA -- batted ball quality suggests better results ahead.</p>
+    <div class="table-responsive">
+        <table id="underperformers-table" class="w-full text-sm text-left table-striped">
+            <thead class="text-xs text-gray-400 uppercase">
+                <tr>
+                    <th class="px-4 py-3 sortable">Player</th>
+                    <th class="px-4 py-3 sortable"><span class="stat-tip" data-tip="Plate Appearances">PA</span></th>
+                    <th class="px-4 py-3 sortable"><span class="stat-tip" data-tip="Batting Average: Hits / At Bats">AVG</span></th>
+                    <th class="px-4 py-3 sortable"><span class="stat-tip" data-tip="Expected Batting Average from Statcast data">xBA</span></th>
+                    <th class="px-4 py-3 sortable"><span class="stat-tip" data-tip="Weighted On-Base Average: Overall offensive value (league avg ~.310)">wOBA</span></th>
+                    <th class="px-4 py-3 sortable"><span class="stat-tip" data-tip="Expected wOBA based on exit velocity and launch angle">xwOBA</span></th>
+                    <th class="px-4 py-3 sortable"><span class="stat-tip" data-tip="Difference between actual and expected stat">Delta</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in candidates.underperformers %}
+                <tr class="border-b border-gray-700 hover:bg-gray-750">
+                    <td class="px-4 py-3">
+                        <a href="/players/{{ p.player_id }}" class="text-blue-400 hover:text-blue-300">{{ p.full_name }}</a>
+                    </td>
+                    <td class="px-4 py-3">{{ p.pa }}</td>
+                    <td class="px-4 py-3">{{ "%.3f" | format(p.avg) if p.avg else '-' }}</td>
+                    <td class="px-4 py-3">{{ "%.3f" | format(p.xba) if p.xba else '-' }}</td>
+                    <td class="px-4 py-3 font-medium">{{ "%.3f" | format(p.woba) }}</td>
+                    <td class="px-4 py-3">{{ "%.3f" | format(p.xwoba) }}</td>
+                    <td class="px-4 py-3 text-green-400 font-semibold">
+                        <div class="flex items-center space-x-2">
+                            <span>{{ "%.3f" | format(p.delta) }}</span>
+                            <span class="spark-bar bg-green-500" style="width: {{ (p.delta | abs * 500) | int }}px; opacity: 0.7;"></span>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+{% if not candidates.overperformers and not candidates.underperformers %}
+<div class="text-center py-16">
+    <p class="text-gray-500 text-lg">No regression candidates found for {{ season_year }}.</p>
+    <p class="text-gray-600 text-sm mt-2">Expected stats need to be computed from Statcast data first.</p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        SportsCharts.enableTableSort('overperformers-table');
+        SportsCharts.enableTableSort('underperformers-table');
+    });
+</script>
+{% endblock %}

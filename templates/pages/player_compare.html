@@ -1,0 +1,235 @@
+{% extends "base.html" %}
+{% set active_page = "players" %}
+
+{% block title %}Compare Players{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb mb-6">
+    <a href="/">Home</a>
+    <span class="sep">/</span>
+    <a href="/players/leaders">Players</a>
+    <span class="sep">/</span>
+    <span class="current">Compare</span>
+</nav>
+
+<div class="mb-8">
+    <h1 class="text-3xl font-bold text-white mb-2">Player Comparison</h1>
+    <p class="text-gray-400 text-sm">Compare two players side by side</p>
+</div>
+
+<!-- Search Form -->
+<div class="bg-gray-800 rounded-lg border border-gray-700 p-4 sm:p-6 mb-8">
+    <form method="get" action="/players/compare" class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end" id="compare-form">
+        <div>
+            <label class="block text-sm text-gray-400 mb-1">Player 1</label>
+            <input type="text" id="compare-search-1" placeholder="Search by name..."
+                   value="{{ player1.full_name if player1 else '' }}"
+                   class="w-full bg-gray-700 text-gray-200 rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                   autocomplete="off">
+            <input type="hidden" name="p1" id="compare-id-1" value="{{ player1.id if player1 else '' }}">
+        </div>
+        <div>
+            <label class="block text-sm text-gray-400 mb-1">Player 2</label>
+            <input type="text" id="compare-search-2" placeholder="Search by name..."
+                   value="{{ player2.full_name if player2 else '' }}"
+                   class="w-full bg-gray-700 text-gray-200 rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                   autocomplete="off">
+            <input type="hidden" name="p2" id="compare-id-2" value="{{ player2.id if player2 else '' }}">
+        </div>
+        <div>
+            <button type="submit" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-medium py-2 px-4 rounded-lg transition-colors">
+                Compare
+            </button>
+        </div>
+    </form>
+</div>
+
+{% if player1 and player2 %}
+<!-- Player Headers -->
+<div class="grid grid-cols-2 gap-4 sm:gap-6 mb-8">
+    <a href="/players/{{ player1.id }}" class="bg-gray-800 rounded-lg border border-gray-700 hover:border-blue-500 p-4 sm:p-6 transition-colors text-center">
+        <div class="w-14 h-14 bg-gray-700 rounded-full flex items-center justify-center text-xl font-bold text-gray-400 mx-auto mb-3">
+            {{ player1.full_name[0] }}
+        </div>
+        <h2 class="text-lg sm:text-xl font-bold text-blue-400">{{ player1.full_name }}</h2>
+        <p class="text-gray-500 text-sm mt-1">{{ player1.position }}{% if player1.bats %} &middot; {{ player1.bats }}/{{ player1.throws }}{% endif %}</p>
+    </a>
+    <a href="/players/{{ player2.id }}" class="bg-gray-800 rounded-lg border border-gray-700 hover:border-purple-500 p-4 sm:p-6 transition-colors text-center">
+        <div class="w-14 h-14 bg-gray-700 rounded-full flex items-center justify-center text-xl font-bold text-gray-400 mx-auto mb-3">
+            {{ player2.full_name[0] }}
+        </div>
+        <h2 class="text-lg sm:text-xl font-bold text-purple-400">{{ player2.full_name }}</h2>
+        <p class="text-gray-500 text-sm mt-1">{{ player2.position }}{% if player2.bats %} &middot; {{ player2.bats }}/{{ player2.throws }}{% endif %}</p>
+    </a>
+</div>
+
+<!-- Batting Comparison -->
+{% set b1 = player1.batting_stats[-1] if player1.batting_stats else none %}
+{% set b2 = player2.batting_stats[-1] if player2.batting_stats else none %}
+{% if b1 or b2 %}
+<div class="bg-gray-800 rounded-lg border border-gray-700 p-4 sm:p-6 mb-8">
+    <h2 class="text-xl font-semibold text-white mb-4">Batting Comparison
+        {% if b1 %}<span class="text-sm text-gray-500 font-normal ml-2">{{ b1.season_year }}</span>{% endif %}
+    </h2>
+    <div class="space-y-3">
+        {% macro stat_row(label, v1, v2, fmt, higher_better=true) %}
+        <div class="grid grid-cols-3 gap-4 items-center py-2 border-b border-gray-700/50">
+            <div class="text-right font-mono text-sm
+                {% if v1 is not none and v2 is not none %}
+                    {% if higher_better %}
+                        {% if v1 > v2 %}text-blue-400 font-semibold{% else %}text-gray-400{% endif %}
+                    {% else %}
+                        {% if v1 < v2 %}text-blue-400 font-semibold{% else %}text-gray-400{% endif %}
+                    {% endif %}
+                {% else %}text-gray-400{% endif %}">
+                {{ (fmt | format(v1)) if v1 is not none else '-' }}
+            </div>
+            <div class="text-center text-xs text-gray-500 uppercase tracking-wider">{{ label }}</div>
+            <div class="text-left font-mono text-sm
+                {% if v1 is not none and v2 is not none %}
+                    {% if higher_better %}
+                        {% if v2 > v1 %}text-purple-400 font-semibold{% else %}text-gray-400{% endif %}
+                    {% else %}
+                        {% if v2 < v1 %}text-purple-400 font-semibold{% else %}text-gray-400{% endif %}
+                    {% endif %}
+                {% else %}text-gray-400{% endif %}">
+                {{ (fmt | format(v2)) if v2 is not none else '-' }}
+            </div>
+        </div>
+        {% endmacro %}
+
+        {{ stat_row("AVG", b1.avg if b1 else none, b2.avg if b2 else none, "%.3f") }}
+        {{ stat_row("OBP", b1.obp if b1 else none, b2.obp if b2 else none, "%.3f") }}
+        {{ stat_row("SLG", b1.slg if b1 else none, b2.slg if b2 else none, "%.3f") }}
+        {{ stat_row("HR", b1.hr if b1 else none, b2.hr if b2 else none, "%d") }}
+        {{ stat_row("RBI", b1.rbi if b1 else none, b2.rbi if b2 else none, "%d") }}
+        {{ stat_row("wOBA", b1.woba if b1 else none, b2.woba if b2 else none, "%.3f") }}
+        {{ stat_row("xwOBA", b1.xwoba if b1 else none, b2.xwoba if b2 else none, "%.3f") }}
+        {{ stat_row("wRC+", b1.wrc_plus if b1 else none, b2.wrc_plus if b2 else none, "%d") }}
+        {{ stat_row("WAR", b1.war if b1 else none, b2.war if b2 else none, "%.1f") }}
+    </div>
+</div>
+{% endif %}
+
+<!-- Pitching Comparison -->
+{% set p1s = player1.pitching_stats[-1] if player1.pitching_stats else none %}
+{% set p2s = player2.pitching_stats[-1] if player2.pitching_stats else none %}
+{% if p1s or p2s %}
+<div class="bg-gray-800 rounded-lg border border-gray-700 p-4 sm:p-6 mb-8">
+    <h2 class="text-xl font-semibold text-white mb-4">Pitching Comparison
+        {% if p1s %}<span class="text-sm text-gray-500 font-normal ml-2">{{ p1s.season_year }}</span>{% endif %}
+    </h2>
+    <div class="space-y-3">
+        {{ stat_row("ERA", p1s.era if p1s else none, p2s.era if p2s else none, "%.2f", false) }}
+        {{ stat_row("FIP", p1s.fip if p1s else none, p2s.fip if p2s else none, "%.2f", false) }}
+        {{ stat_row("WHIP", p1s.whip if p1s else none, p2s.whip if p2s else none, "%.2f", false) }}
+        {{ stat_row("IP", p1s.ip if p1s else none, p2s.ip if p2s else none, "%.1f") }}
+        {{ stat_row("W-L", none, none, "%s") }}
+        {{ stat_row("K%", (p1s.k_pct * 100) if p1s and p1s.k_pct else none, (p2s.k_pct * 100) if p2s and p2s.k_pct else none, "%.1f%%") }}
+        {{ stat_row("BB%", (p1s.bb_pct * 100) if p1s and p1s.bb_pct else none, (p2s.bb_pct * 100) if p2s and p2s.bb_pct else none, "%.1f%%", false) }}
+        {{ stat_row("WAR", p1s.war if p1s else none, p2s.war if p2s else none, "%.1f") }}
+    </div>
+</div>
+{% endif %}
+
+<!-- Projections Comparison -->
+{% if proj1 or proj2 %}
+{% set pr1 = proj1[0] if proj1 else none %}
+{% set pr2 = proj2[0] if proj2 else none %}
+<div class="bg-gray-800 rounded-lg border border-blue-700 p-4 sm:p-6 mb-8">
+    <h2 class="text-xl font-semibold text-blue-400 mb-4">Projected Stats</h2>
+    <div class="space-y-3">
+        {% if (pr1 and pr1.projected_avg) or (pr2 and pr2.projected_avg) %}
+        {{ stat_row("Proj AVG", pr1.projected_avg if pr1 else none, pr2.projected_avg if pr2 else none, "%.3f") }}
+        {% endif %}
+        {% if (pr1 and pr1.projected_hr) or (pr2 and pr2.projected_hr) %}
+        {{ stat_row("Proj HR", pr1.projected_hr if pr1 else none, pr2.projected_hr if pr2 else none, "%d") }}
+        {% endif %}
+        {% if (pr1 and pr1.projected_war is not none) or (pr2 and pr2.projected_war is not none) %}
+        {{ stat_row("Proj WAR", pr1.projected_war if pr1 else none, pr2.projected_war if pr2 else none, "%.1f") }}
+        {% endif %}
+        {% if (pr1 and pr1.projected_era) or (pr2 and pr2.projected_era) %}
+        {{ stat_row("Proj ERA", pr1.projected_era if pr1 else none, pr2.projected_era if pr2 else none, "%.2f", false) }}
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+{% elif player1 or player2 %}
+<div class="text-center py-12 bg-gray-800 rounded-lg border border-gray-700">
+    <p class="text-gray-500 text-lg">Select {% if player1 %}a second{% else %}two{% endif %} player{% if not player1 %}s{% endif %} to compare.</p>
+</div>
+
+{% else %}
+<div class="text-center py-16">
+    <svg class="mx-auto h-16 w-16 text-gray-700 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
+    </svg>
+    <p class="text-gray-500 text-lg">Search for two players to compare.</p>
+    <p class="text-gray-600 text-sm mt-2">Enter player names above and click Compare.</p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function() {
+    // Autocomplete for comparison search boxes
+    function setupCompareSearch(inputId, hiddenId) {
+        var input = document.getElementById(inputId);
+        var hidden = document.getElementById(hiddenId);
+        if (!input || !hidden) return;
+
+        var dropdown = document.createElement('div');
+        dropdown.className = 'absolute top-full left-0 right-0 mt-1 bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-50 hidden max-h-48 overflow-y-auto';
+        input.parentNode.style.position = 'relative';
+        input.parentNode.appendChild(dropdown);
+
+        var timer = null;
+        input.addEventListener('input', function() {
+            clearTimeout(timer);
+            var q = input.value.trim();
+            if (q.length < 2) { dropdown.classList.add('hidden'); return; }
+            timer = setTimeout(function() {
+                fetch('/players/search?q=' + encodeURIComponent(q))
+                    .then(function(r) { return r.text(); })
+                    .then(function(html) {
+                        var parser = new DOMParser();
+                        var doc = parser.parseFromString(html, 'text/html');
+                        var links = doc.querySelectorAll('a[href^="/players/"]');
+                        if (!links.length) { dropdown.classList.add('hidden'); return; }
+                        var items = '';
+                        links.forEach(function(a) {
+                            var href = a.getAttribute('href');
+                            var id = href.replace('/players/', '');
+                            var name = a.querySelector('.text-blue-400, .font-medium');
+                            var text = name ? name.textContent.trim() : a.textContent.trim();
+                            if (text && id && !isNaN(parseInt(id))) {
+                                items += '<div class="px-3 py-2 hover:bg-gray-700 cursor-pointer text-sm text-gray-200" data-id="' + id + '" data-name="' + text + '">' + text + '</div>';
+                            }
+                        });
+                        dropdown.innerHTML = items;
+                        dropdown.classList.remove('hidden');
+                        dropdown.querySelectorAll('[data-id]').forEach(function(item) {
+                            item.addEventListener('click', function() {
+                                input.value = item.dataset.name;
+                                hidden.value = item.dataset.id;
+                                dropdown.classList.add('hidden');
+                            });
+                        });
+                    });
+            }, 300);
+        });
+
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('#' + inputId) && !e.target.closest('[data-id]')) {
+                dropdown.classList.add('hidden');
+            }
+        });
+    }
+
+    setupCompareSearch('compare-search-1', 'compare-id-1');
+    setupCompareSearch('compare-search-2', 'compare-id-2');
+})();
+</script>
+{% endblock %}

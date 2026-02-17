@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% set active_page = "games" %}
+
+{% block title %}Schedule{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb mb-6">
+    <a href="/">Home</a>
+    <span class="sep">/</span>
+    <span class="current">Schedule</span>
+</nav>
+
+<div class="flex items-center justify-between flex-wrap gap-4 mb-8">
+    <h1 class="text-3xl font-bold text-white">Weekly Schedule</h1>
+    <div class="flex items-center gap-3">
+        <a href="/schedule?start={{ prev_week }}"
+           class="inline-flex items-center px-3 py-2 bg-gray-700 hover:bg-gray-600 border border-gray-600 rounded-lg text-sm text-gray-300 transition-colors">
+            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+            </svg>
+            Prev
+        </a>
+        <span class="text-white font-semibold">
+            {{ schedule.start_date.strftime('%b %d') }} – {{ schedule.end_date.strftime('%b %d, %Y') }}
+        </span>
+        <a href="/schedule?start={{ next_week }}"
+           class="inline-flex items-center px-3 py-2 bg-gray-700 hover:bg-gray-600 border border-gray-600 rounded-lg text-sm text-gray-300 transition-colors">
+            Next
+            <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+            </svg>
+        </a>
+    </div>
+</div>
+
+<div class="space-y-6">
+    {% for day in schedule.dates %}
+    <div class="bg-gray-800 rounded-lg border border-gray-700 overflow-hidden">
+        <div class="bg-gray-750 px-6 py-3 border-b border-gray-700 flex items-center justify-between">
+            <h2 class="font-semibold text-white">{{ day.date.strftime('%A, %B %d') }}</h2>
+            <span class="text-xs text-gray-400">{{ day.game_count }} game{{ 's' if day.game_count != 1 else '' }}</span>
+        </div>
+        {% if day.games %}
+        <div class="divide-y divide-gray-700/50">
+            {% for game in day.games %}
+            <a href="/games/{{ game.id }}" class="flex items-center justify-between px-6 py-3 hover:bg-gray-750 transition-colors">
+                <div class="flex items-center gap-4 min-w-0">
+                    <div class="w-32 sm:w-40 text-right">
+                        <span class="text-sm font-medium text-gray-200">{{ game.away_team_name or 'TBD' }}</span>
+                    </div>
+                    <div class="text-center flex-shrink-0">
+                        {% if game.status == 'final' %}
+                        <span class="text-sm font-bold text-white">{{ game.away_score }} - {{ game.home_score }}</span>
+                        {% elif game.status == 'in_progress' %}
+                        <span class="text-xs bg-yellow-900 text-yellow-300 px-2 py-0.5 rounded live-pulse">LIVE</span>
+                        {% else %}
+                        <span class="text-xs text-gray-500">@</span>
+                        {% endif %}
+                    </div>
+                    <div class="w-32 sm:w-40">
+                        <span class="text-sm font-medium text-gray-200">{{ game.home_team_name or 'TBD' }}</span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-3 flex-shrink-0">
+                    {% if game.status == 'final' %}
+                    <span class="text-xs bg-green-900 text-green-300 px-2 py-0.5 rounded">Final</span>
+                    {% elif game.status == 'scheduled' %}
+                    <span class="text-xs text-gray-500">Scheduled</span>
+                    {% endif %}
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="px-6 py-8 text-center text-gray-500 text-sm">No games scheduled</div>
+        {% endif %}
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% set active_page = "teams" %}
+
+{% block title %}Teams{% endblock %}
+
+{% block content %}
+<h1 class="text-3xl font-bold text-white mb-8">MLB Teams</h1>
+
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
+    {% set al_teams = teams | selectattr("league", "equalto", "AL") | list %}
+    {% set nl_teams = teams | selectattr("league", "equalto", "NL") | list %}
+
+    <div>
+        <h2 class="text-xl font-bold text-blue-400 mb-4">American League</h2>
+        <div class="space-y-2">
+            {% for team in al_teams %}
+            <a href="/teams/{{ team.id }}"
+               class="block bg-gray-800/60 border border-gray-700/40 hover:border-blue-500 rounded-lg p-3 sm:p-4 transition-colors card-hover">
+                <div class="flex justify-between items-center">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <img src="{{ team_logo_url(team.mlb_id) }}" alt="" class="w-7 h-7 flex-shrink-0 logo-glow" loading="lazy" onerror="this.style.display='none'">
+                        <div class="min-w-0">
+                            <span class="font-medium text-white text-sm sm:text-base">{{ team.name }}</span>
+                            <span class="text-gray-500 text-xs sm:text-sm ml-1 sm:ml-2">({{ team.abbreviation }})</span>
+                        </div>
+                    </div>
+                    <span class="text-xs text-gray-500 flex-shrink-0 ml-2">{{ team.division }}</span>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div>
+        <h2 class="text-xl font-bold text-red-400 mb-4">National League</h2>
+        <div class="space-y-2">
+            {% for team in nl_teams %}
+            <a href="/teams/{{ team.id }}"
+               class="block bg-gray-800/60 border border-gray-700/40 hover:border-red-500 rounded-lg p-3 sm:p-4 transition-colors card-hover">
+                <div class="flex justify-between items-center">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <img src="{{ team_logo_url(team.mlb_id) }}" alt="" class="w-7 h-7 flex-shrink-0 logo-glow" loading="lazy" onerror="this.style.display='none'">
+                        <div class="min-w-0">
+                            <span class="font-medium text-white text-sm sm:text-base">{{ team.name }}</span>
+                            <span class="text-gray-500 text-xs sm:text-sm ml-1 sm:ml-2">({{ team.abbreviation }})</span>
+                        </div>
+                    </div>
+                    <span class="text-xs text-gray-500 flex-shrink-0 ml-2">{{ team.division }}</span>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
